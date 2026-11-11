@@ -9,7 +9,8 @@ export interface StatsEditorProps {
   /** Resolved gamecode, or null; stored on the entry, which is found by file name. */
   gameCode: string | null;
   launchCount: number;
-  playMinutes: number;
+  /** Measured play time in seconds (the entry's playSeconds, 0 when none). */
+  playSeconds: number;
   onClose: () => void;
 }
 
@@ -29,12 +30,13 @@ export function StatsEditor({
   game,
   gameCode,
   launchCount,
-  playMinutes,
+  playSeconds,
   onClose,
 }: StatsEditorProps) {
   const { setStats } = useSd();
   const t = useT();
   const [launches, setLaunches] = useState(String(launchCount));
+  const playMinutes = Math.floor(playSeconds / 60);
   const [hours, setHours] = useState(String(Math.floor(playMinutes / 60)));
   const [minutes, setMinutes] = useState(String(playMinutes % 60));
   const [saving, setSaving] = useState(false);
@@ -57,9 +59,13 @@ export function StatsEditor({
     setSaving(true);
     savingRef.current = true;
     const total = toCount(hours) * 60 + toCount(minutes);
+    const launchCount = toCount(launches);
+    // the fields hold whole minutes, so an untouched time keeps its seconds,
+    // unless everything was cleared: then the seconds under a minute go too
+    const keepSeconds = total === playMinutes && (total > 0 || launchCount > 0);
     void setStats(game.fileName, gameCode, {
-      launchCount: toCount(launches),
-      playMinutes: total,
+      launchCount,
+      playSeconds: keepSeconds ? playSeconds : total * 60,
     }).finally(() => {
       onClose();
     });

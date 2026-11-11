@@ -106,7 +106,8 @@ function formatPlayTime(t: Dict, totalMinutes: number): string {
 
 /** Play badge text for an entry: play time, launch count, or `null`. */
 function playBadge(t: Dict, entry: GameDataEntry): string | null {
-  if (entry.playMinutes > 0) return formatPlayTime(t, entry.playMinutes);
+  const playMinutes = Math.floor((entry.playSeconds ?? 0) / 60);
+  if (playMinutes > 0) return formatPlayTime(t, playMinutes);
   if (entry.launchCount > 0) return t.gallery.launches(entry.launchCount);
   return null;
 }
@@ -156,7 +157,7 @@ export function SystemGallery({ system, onBack }: { system: System; onBack: () =
     game: LibraryFile;
     gameCode: string | null;
     launchCount: number;
-    playMinutes: number;
+    playSeconds: number;
   } | null>(null);
   /** Game whose loader-compat sheet is open, `null` while closed. */
   const [compatFor, setCompatFor] = useState<{
@@ -591,7 +592,7 @@ export function SystemGallery({ system, onBack }: { system: System; onBack: () =
                           game,
                           gameCode: cover.code ?? null,
                           launchCount: entry?.launchCount ?? 0,
-                          playMinutes: entry?.playMinutes ?? 0,
+                          playSeconds: entry?.playSeconds ?? 0,
                         });
                       }}
                     >
@@ -664,7 +665,7 @@ export function SystemGallery({ system, onBack }: { system: System; onBack: () =
           game={editingStats.game}
           gameCode={editingStats.gameCode}
           launchCount={editingStats.launchCount}
-          playMinutes={editingStats.playMinutes}
+          playSeconds={editingStats.playSeconds}
           onClose={() => {
             // setStats commits to gameData directly, so the badge updates
             // from live state; no refresh needed

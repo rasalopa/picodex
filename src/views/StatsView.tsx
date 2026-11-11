@@ -298,7 +298,9 @@ export function StatsView() {
                       </div>
                     </td>
                     <td className="stats-view__num">{entry.launchCount}</td>
-                    <td className="stats-view__num">{t.stats.duration(entry.playMinutes)}</td>
+                    <td className="stats-view__num">
+                      {t.stats.duration(Math.floor((entry.playSeconds ?? 0) / 60))}
+                    </td>
                     <td className="stats-view__fav">{entry.favorite ? <FavoriteHeart /> : null}</td>
                   </tr>
                 ))}

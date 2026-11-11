@@ -13,6 +13,7 @@
  *       "completed": true,
  *       "launchCount": 3,
  *       "playMinutes": 125,
+ *       "playSeconds": 4830,
  *       "lastPlayed": "2026-07-16 21:30",
  *       "path": "/roms/nds/Mario Kart DS.nds",
  *       "saveSlot": 2
@@ -53,10 +54,18 @@ export interface GameDataEntry {
   /** Number of times the game was launched. */
   launchCount: number;
   /**
-   * Accumulated play time in minutes. A session spans from launching the
-   * game until the next launcher boot, so it is an approximation.
+   * Play time in minutes from launchers before the measured play time, which
+   * timed a session until the next launcher boot. The launcher keeps it in the
+   * file but no longer adds to it or shows it, and neither does PicoDex.
    */
   playMinutes: number;
+  /**
+   * Play time in seconds, from the frames the game counted, as Pico Loader
+   * Enhanced reports them after an in-game exit. Undefined when nothing was
+   * measured. The play time PicoDex shows and edits. Launchers before it drop
+   * the key on save.
+   */
+  playSeconds?: number;
   /**
    * "YYYY-MM-DD HH:MM" of the last launch, undefined when never launched.
    * Lexicographic order equals chronological order.
@@ -108,7 +117,7 @@ export interface GameDataTotals {
   completedCount: number;
   /** Sum of launchCount over played entries. */
   totalLaunches: number;
-  /** Sum of playMinutes over played entries. */
+  /** Measured play time over played entries, summed in seconds, then whole minutes. */
   totalPlayMinutes: number;
 }
 
@@ -138,9 +147,14 @@ function readString(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
-/** Non-negative integer or 0, mirroring ArduinoJson's `| 0u` u32 default. */
+/** Largest count the launcher reads: it stores counts as u32 and reads anything above as 0. */
+const MAX_COUNT = 0xffffffff;
+
+/** Non-negative integer up to {@link MAX_COUNT}, or 0, mirroring ArduinoJson's `| 0u` u32 default. */
 function readCount(value: unknown): number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : 0;
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= MAX_COUNT
+    ? value
+    : 0;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -174,6 +188,8 @@ export function parseGameData(text: string): GameData {
         launchCount: readCount(game['launchCount']),
         playMinutes: readCount(game['playMinutes']),
       };
+      const playSeconds = readCount(game['playSeconds']);
+      if (playSeconds > 0) entry.playSeconds = playSeconds;
       const gameCode = readString(game['gameCode']);
       if (gameCode.length > 0) entry.gameCode = gameCode;
       const lastPlayed = readString(game['lastPlayed']);
@@ -217,6 +233,7 @@ export function serializeGameData(data: GameData): string {
       !entry.completed &&
       entry.launchCount <= 0 &&
       entry.playMinutes <= 0 &&
+      !(entry.playSeconds !== undefined && entry.playSeconds > 0) &&
       !(entry.saveSlot !== undefined && entry.saveSlot > 0)
     )
       continue;
@@ -227,6 +244,8 @@ export function serializeGameData(data: GameData): string {
     if (entry.completed) game['completed'] = true;
     if (entry.launchCount > 0) game['launchCount'] = entry.launchCount;
     if (entry.playMinutes > 0) game['playMinutes'] = entry.playMinutes;
+    if (entry.playSeconds !== undefined && entry.playSeconds > 0)
+      game['playSeconds'] = entry.playSeconds;
     if (entry.lastPlayed !== undefined && entry.lastPlayed.length > 0)
       game['lastPlayed'] = entry.lastPlayed;
     if (entry.path !== undefined && entry.path.length > 0) game['path'] = entry.path;
@@ -246,20 +265,24 @@ export function serializeGameData(data: GameData): string {
 }
 
 /**
- * Compares two file names the way the launcher's `strcasecmp` does: A-Z match
- * their lowercase letters and every other character must be identical, so
+ * Orders two file names the way the launcher's `strcasecmp` does: A-Z count as
+ * their lowercase letters and every other character as itself, so
  * "Pokémon.nds" and "POKéMON.NDS" are the same file but "POKÉMON.NDS" is not.
  */
-export function sameFileName(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) {
+export function compareFileNames(a: string, b: string): number {
+  const length = Math.min(a.length, b.length);
+  for (let i = 0; i < length; i++) {
     let x = a.charCodeAt(i);
     let y = b.charCodeAt(i);
     if (x >= 0x41 && x <= 0x5a) x += 0x20;
     if (y >= 0x41 && y <= 0x5a) y += 0x20;
-    if (x !== y) return false;
+    if (x !== y) return x - y;
   }
-  return true;
+  return a.length - b.length;
+}
+
+export function sameFileName(a: string, b: string): boolean {
+  return compareFileNames(a, b) === 0;
 }
 
 /**
@@ -344,19 +367,21 @@ export function toggleCompleted(
 /** Explicit play-stat values a manual edit sets (non-negative integers). */
 export interface GameStats {
   launchCount: number;
-  playMinutes: number;
+  /** Measured play time in seconds, see {@link GameDataEntry.playSeconds}. */
+  playSeconds: number;
 }
 
 /**
- * Overwrites a game's launch count and play time with explicit values, for
- * manual correction (e.g. time played on hardware before tracking existed).
+ * Overwrites a game's launch count and measured play time with explicit values,
+ * for manual correction (e.g. time played on hardware before tracking existed).
+ * The play minutes of older launchers are left as they are.
  * The entry is resolved like {@link toggleFlag}'s, by file name through
  * {@link getOrCreateEntry}, but the counts are SET rather than toggled, and
  * flags, lastPlayed and path are kept on the returned entry. Negative, fractional or
  * non-finite inputs are clamped to non-negative integers. Returns a new
  * {@link GameData}; the input is never mutated. Setting both counts to 0
- * makes the entry default-valued, so, unless a flag (favorite/completed) or a
- * save slot keeps it, {@link serializeGameData} prunes it on write, dropping its
+ * makes the entry default-valued, so, unless a flag (favorite/completed), a
+ * save slot or play minutes from an older launcher keep it, {@link serializeGameData} prunes it on write, dropping its
  * lastPlayed/path too (the game leaves recents). That mirrors the launcher,
  * which prunes the same entry on its next save, so preserving those fields
  * here would only diverge from it for a single reload.
@@ -367,20 +392,21 @@ export function setGameStats(
   gameCode: string | null | undefined,
   stats: GameStats,
 ): GameData {
-  const clampCount = (n: number) => (Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : 0);
+  const clampCount = (n: number) =>
+    Number.isFinite(n) ? Math.min(MAX_COUNT, Math.max(0, Math.trunc(n))) : 0;
   const { entries, index } = getOrCreateEntry(data, fileName, gameCode);
-  entries[index] = {
-    ...entries[index],
-    launchCount: clampCount(stats.launchCount),
-    playMinutes: clampCount(stats.playMinutes),
-  };
+  const playSeconds = clampCount(stats.playSeconds);
+  const edited: GameDataEntry = { ...entries[index], launchCount: clampCount(stats.launchCount) };
+  if (playSeconds > 0) edited.playSeconds = playSeconds;
+  else delete edited.playSeconds;
+  entries[index] = edited;
   return { ...data, entries };
 }
 
 /**
- * Aggregate totals, mirroring the launcher's `StatisticsViewModel`:
- * favorites are counted over all entries, while launches and play minutes
- * only accumulate over entries launched at least once.
+ * Aggregate totals: favorites and completed count over all entries, launches
+ * and measured play time over entries launched at least once, the rule the
+ * launcher's `StatisticsViewModel` uses for play time.
  */
 export function gameDataTotals(data: GameData): GameDataTotals {
   const totals: GameDataTotals = {
@@ -390,14 +416,16 @@ export function gameDataTotals(data: GameData): GameDataTotals {
     totalLaunches: 0,
     totalPlayMinutes: 0,
   };
+  let totalPlaySeconds = 0;
   for (const entry of data.entries) {
     if (entry.favorite) totals.favoriteCount++;
     if (entry.completed) totals.completedCount++;
     if (entry.launchCount <= 0) continue;
     totals.playedCount++;
     totals.totalLaunches += entry.launchCount;
-    totals.totalPlayMinutes += entry.playMinutes;
+    totalPlaySeconds += entry.playSeconds ?? 0;
   }
+  totals.totalPlayMinutes = Math.floor(totalPlaySeconds / 60);
   return totals;
 }
 
@@ -418,13 +446,12 @@ export function sortedByLastPlayed(data: GameData): GameDataEntry[] {
 }
 
 /**
- * Entries launched at least once, ranked by launch count (the metric the
- * launcher's statistics top list uses), with play minutes as tie breaker.
- * Returns a new array of the original entry objects; remaining ties keep
- * file order (stable sort).
+ * Entries launched at least once, ranked like the launcher's statistics top
+ * list: by launch count, ties by file name (see {@link compareFileNames}).
+ * Returns a new array of the original entry objects.
  */
 export function sortedByMostPlayed(data: GameData): GameDataEntry[] {
   return data.entries
     .filter((entry) => entry.launchCount > 0)
-    .sort((a, b) => b.launchCount - a.launchCount || b.playMinutes - a.playMinutes);
+    .sort((a, b) => b.launchCount - a.launchCount || compareFileNames(a.fileName, b.fileName));
 }

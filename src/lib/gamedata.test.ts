@@ -459,21 +459,21 @@ describe('stats helpers', () => {
       entry({
         fileName: 'a.nds',
         launchCount: 3,
-        playMinutes: 125,
+        playSeconds: 7500,
         lastPlayed: '2025-12-31 23:59',
       }),
       entry({ fileName: 'b.nds', favorite: true, completed: true }),
       entry({
         fileName: 'c.nds',
         launchCount: 1,
-        playMinutes: 200,
+        playSeconds: 12000,
         lastPlayed: '2026-01-01 00:00',
       }),
       entry({
         fileName: 'd.nds',
         favorite: true,
         launchCount: 3,
-        playMinutes: 10,
+        playSeconds: 600,
         lastPlayed: '2026-07-16 09:05',
       }),
       entry({ fileName: 'e.nds', launchCount: 2, playMinutes: 0, lastPlayed: '2026-07-16 08:59' }),
@@ -497,6 +497,37 @@ describe('stats helpers', () => {
     });
   });
 
+  it('counts only measured play time of played games, summed in seconds and rounded down', () => {
+    const totals = gameDataTotals({
+      entries: [
+        // minutes from an older launcher are not shown
+        entry({ fileName: 'old.nds', launchCount: 4, playMinutes: 999 }),
+        entry({ fileName: 'p.nds', launchCount: 1, playSeconds: 90 }),
+        entry({ fileName: 'q.nds', launchCount: 1, playSeconds: 89 }),
+        // like the launcher, a game never launched adds no time
+        entry({ fileName: 'r.nds', launchCount: 0, playSeconds: 600 }),
+      ],
+    });
+    expect(totals.totalPlayMinutes).toBe(2);
+  });
+
+  it('breaks launch ties by file name with A-Z folded, like the launcher', () => {
+    const most = sortedByMostPlayed({
+      entries: [
+        entry({ fileName: 'B.nds', launchCount: 2, playSeconds: 120 }),
+        entry({ fileName: 'a.nds', launchCount: 2, playSeconds: 60 }),
+      ],
+    }).map((e) => e.fileName);
+    expect(most).toEqual(['a.nds', 'B.nds']);
+  });
+
+  it('reads counts above what the launcher stores as 0, like the launcher', () => {
+    const data = parseGameData(
+      JSON.stringify({ games: { 'big.nds': { playSeconds: 5000000000 } } }),
+    );
+    expect(data.entries[0]?.playSeconds).toBeUndefined();
+  });
+
   it('sorts by lastPlayed descending: lexicographic equals chronological', () => {
     const recents = sortedByLastPlayed(data).map((e) => e.fileName);
     // year/midnight boundaries order correctly without any date parsing
@@ -511,9 +542,9 @@ describe('stats helpers', () => {
     ]);
   });
 
-  it('sorts by launch count with playMinutes as tie breaker', () => {
+  it('sorts by launch count with measured play time as tie breaker', () => {
     const most = sortedByMostPlayed(data).map((e) => e.fileName);
-    // a and d tie at 3 launches; a has more minutes
+    // a and d tie at 3 launches; a has more play time
     expect(most).toEqual(['a.nds', 'd.nds', 'e.nds', 'c.nds']);
   });
 });
@@ -590,14 +621,16 @@ describe('setGameStats', () => {
         },
       ],
     };
-    const next = setGameStats(data, 'Mario.nds', 'AMCE', { launchCount: 10, playMinutes: 600 });
+    const next = setGameStats(data, 'Mario.nds', 'AMCE', { launchCount: 10, playSeconds: 36000 });
+    // the minutes from an older launcher stay as they were
     expect(next.entries[0]).toEqual({
       fileName: 'Mario.nds',
       gameCode: 'AMCE',
       favorite: true,
       completed: true,
       launchCount: 10,
-      playMinutes: 600,
+      playMinutes: 125,
+      playSeconds: 36000,
       lastPlayed: '2026-07-16 21:30',
     });
   });
@@ -605,7 +638,7 @@ describe('setGameStats', () => {
   it('creates a fresh entry when nothing matches', () => {
     const next = setGameStats({ entries: [] }, 'New.gba', 'BXYZ', {
       launchCount: 2,
-      playMinutes: 45,
+      playSeconds: 2700,
     });
     expect(next.entries).toEqual([
       {
@@ -614,7 +647,8 @@ describe('setGameStats', () => {
         favorite: false,
         completed: false,
         launchCount: 2,
-        playMinutes: 45,
+        playMinutes: 0,
+        playSeconds: 2700,
       },
     ]);
   });
@@ -622,10 +656,10 @@ describe('setGameStats', () => {
   it('clamps negative and fractional inputs to non-negative integers', () => {
     const next = setGameStats({ entries: [] }, 'x.nds', null, {
       launchCount: -5,
-      playMinutes: 12.9,
+      playSeconds: 12.9,
     });
     expect(next.entries[0]?.launchCount).toBe(0);
-    expect(next.entries[0]?.playMinutes).toBe(12);
+    expect(next.entries[0]?.playSeconds).toBe(12);
   });
 
   it('sets the stats of that file only, even when another rom has the same game code', () => {
@@ -637,7 +671,7 @@ describe('setGameStats', () => {
         },
       }),
     );
-    const next = setGameStats(data, 'New.gba', 'APAE', { launchCount: 9, playMinutes: 300 });
+    const next = setGameStats(data, 'New.gba', 'APAE', { launchCount: 9, playSeconds: 18000 });
     expect(next.entries).toEqual([
       data.entries[0],
       {
@@ -646,7 +680,8 @@ describe('setGameStats', () => {
         favorite: false,
         completed: true,
         launchCount: 9,
-        playMinutes: 300,
+        playMinutes: 0,
+        playSeconds: 18000,
         lastPlayed: '2026-07-01 10:00',
       },
     ]);
@@ -655,12 +690,33 @@ describe('setGameStats', () => {
   it('leaves an all-default entry for serialize-side pruning when cleared to 0', () => {
     const data: GameData = {
       entries: [
+        {
+          fileName: 'x.nds',
+          favorite: false,
+          completed: false,
+          launchCount: 3,
+          playMinutes: 0,
+          playSeconds: 3000,
+        },
+      ],
+    };
+    const next = setGameStats(data, 'x.nds', null, { launchCount: 0, playSeconds: 0 });
+    expect(next.entries).toHaveLength(1);
+    expect(next.entries[0]?.playSeconds).toBeUndefined();
+    expect(serializeGameData(next)).toBe(crlf('{', '  "games": {}', '}'));
+  });
+
+  it('keeps an entry that still holds minutes from an older launcher when cleared to 0', () => {
+    const data: GameData = {
+      entries: [
         { fileName: 'x.nds', favorite: false, completed: false, launchCount: 3, playMinutes: 50 },
       ],
     };
-    const next = setGameStats(data, 'x.nds', null, { launchCount: 0, playMinutes: 0 });
-    expect(next.entries).toHaveLength(1);
-    expect(serializeGameData(next)).toBe(crlf('{', '  "games": {}', '}'));
+    const next = setGameStats(data, 'x.nds', null, { launchCount: 0, playSeconds: 0 });
+    // the launcher keeps the same entry, since it does not touch those minutes either
+    expect(serializeGameData(next)).toBe(
+      crlf('{', '  "games": {', '    "x.nds": {', '      "playMinutes": 50', '    }', '  }', '}'),
+    );
   });
 
   it('prunes a played entry (dropping lastPlayed/path) when cleared to 0, unless a flag keeps it', () => {
@@ -672,13 +728,14 @@ describe('setGameStats', () => {
           favorite: false,
           completed: false,
           launchCount: 5,
-          playMinutes: 300,
+          playMinutes: 0,
+          playSeconds: 18000,
           lastPlayed: '2026-07-01 10:00',
           path: '/roms/nds/Zelda.nds',
         },
       ],
     };
-    const zeroed = setGameStats(played, 'Zelda.nds', 'AZLE', { launchCount: 0, playMinutes: 0 });
+    const zeroed = setGameStats(played, 'Zelda.nds', 'AZLE', { launchCount: 0, playSeconds: 0 });
     // the returned entry still carries lastPlayed/path in memory...
     expect(zeroed.entries[0]).toMatchObject({
       lastPlayed: '2026-07-01 10:00',
@@ -691,7 +748,7 @@ describe('setGameStats', () => {
     const favorited: GameData = { entries: [{ ...played.entries[0], favorite: true }] };
     const zeroedFav = setGameStats(favorited, 'Zelda.nds', 'AZLE', {
       launchCount: 0,
-      playMinutes: 0,
+      playSeconds: 0,
     });
     const serialized = serializeGameData(zeroedFav);
     expect(serialized).toContain('"lastPlayed": "2026-07-01 10:00"');
@@ -701,10 +758,10 @@ describe('setGameStats', () => {
   it('clamps non-finite inputs to 0', () => {
     const next = setGameStats({ entries: [] }, 'x.nds', 'AXXE', {
       launchCount: Number.NaN,
-      playMinutes: Number.POSITIVE_INFINITY,
+      playSeconds: Number.POSITIVE_INFINITY,
     });
     expect(next.entries[0]?.launchCount).toBe(0);
-    expect(next.entries[0]?.playMinutes).toBe(0);
+    expect(next.entries[0]?.playSeconds).toBeUndefined();
     // an all-zero entry is default-valued, so it prunes rather than persisting a phantom
     expect(serializeGameData(next)).toBe(crlf('{', '  "games": {}', '}'));
   });
@@ -712,8 +769,60 @@ describe('setGameStats', () => {
   it('does not mutate the input', () => {
     const data = parseGameData(launcherSample);
     const snapshot = structuredClone(data);
-    setGameStats(data, 'Mario Kart DS.nds', 'AMCE', { launchCount: 99, playMinutes: 9999 });
+    setGameStats(data, 'Mario Kart DS.nds', 'AMCE', { launchCount: 99, playSeconds: 9999 });
     expect(data).toEqual(snapshot);
+  });
+});
+
+describe('playSeconds', () => {
+  /** A launcher-written entry with old minutes and measured seconds (seconds after minutes). */
+  const playSample = crlf(
+    '{',
+    '  "games": {',
+    '    "Mario Kart DS.nds": {',
+    '      "gameCode": "AMCE",',
+    '      "launchCount": 7,',
+    '      "playMinutes": 386,',
+    '      "playSeconds": 4830,',
+    '      "lastPlayed": "2026-11-09 20:15"',
+    '    }',
+    '  }',
+    '}',
+  );
+
+  it('round-trips launcher-written measured time byte for byte, old minutes included', () => {
+    const data = parseGameData(playSample);
+    expect(data.entries[0]?.playSeconds).toBe(4830);
+    expect(data.entries[0]?.playMinutes).toBe(386);
+    expect(serializeGameData(data)).toBe(playSample);
+  });
+
+  it('survives a favorite toggle, so a PicoDex save keeps the measured time', () => {
+    const next = toggleFavorite(parseGameData(playSample), 'Mario Kart DS.nds', 'AMCE');
+    const parsed = JSON.parse(serializeGameData(next)) as {
+      games: Record<string, { playSeconds?: number }>;
+    };
+    expect(parsed.games['Mario Kart DS.nds'].playSeconds).toBe(4830);
+  });
+
+  it('keeps an entry that holds nothing but measured time from being pruned', () => {
+    const data = parseGameData(JSON.stringify({ games: { 'a.nds': { playSeconds: 61 } } }));
+    expect(serializeGameData(data)).toBe(
+      crlf('{', '  "games": {', '    "a.nds": {', '      "playSeconds": 61', '    }', '  }', '}'),
+    );
+  });
+
+  it('reads a missing, zero or invalid value as no measured time', () => {
+    const data = parseGameData(
+      JSON.stringify({
+        games: {
+          'none.nds': { launchCount: 1 },
+          'zero.nds': { launchCount: 1, playSeconds: 0 },
+          'neg.nds': { launchCount: 1, playSeconds: -5 },
+        },
+      }),
+    );
+    expect(data.entries.map((e) => e.playSeconds)).toEqual([undefined, undefined, undefined]);
   });
 });
 
@@ -785,7 +894,7 @@ describe('saveSlot', () => {
     const data = parseGameData(slotSample);
     const edited = setGameStats(data, 'Pokemon Platinum.nds', 'CPUE', {
       launchCount: 0,
-      playMinutes: 0,
+      playSeconds: 0,
     });
     expect(findEntry(edited, 'Pokemon Platinum.nds')?.saveSlot).toBe(2);
     const parsed = JSON.parse(serializeGameData(edited)) as {
