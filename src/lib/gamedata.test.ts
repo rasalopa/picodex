@@ -903,3 +903,66 @@ describe('saveSlot', () => {
     expect(parsed.games['Pokemon Platinum.nds'].saveSlot).toBe(2);
   });
 });
+
+describe('gameLanguage', () => {
+  /** A launcher-written entry that picked English (written after "saveSlot"). */
+  const languageSample = crlf(
+    '{',
+    '  "games": {',
+    '    "Sonic Rush.nds": {',
+    '      "gameCode": "ASCE",',
+    '      "launchCount": 2,',
+    '      "path": "/roms/Sonic Rush.nds",',
+    '      "saveSlot": 1,',
+    '      "gameLanguage": 1',
+    '    }',
+    '  }',
+    '}',
+  );
+
+  it('round-trips a launcher-written language byte for byte', () => {
+    const data = parseGameData(languageSample);
+    expect(data.entries[0]?.gameLanguage).toBe(1);
+    expect(serializeGameData(data)).toBe(languageSample);
+  });
+
+  it('survives a favorite toggle, so the game still starts in that language', () => {
+    const next = toggleFavorite(parseGameData(languageSample), 'Sonic Rush.nds', 'ASCE');
+    const parsed = JSON.parse(serializeGameData(next)) as {
+      games: Record<string, { gameLanguage?: number }>;
+    };
+    expect(parsed.games['Sonic Rush.nds'].gameLanguage).toBe(1);
+  });
+
+  it('keeps Japanese, which is 0, in an entry that holds nothing else', () => {
+    const data = parseGameData(JSON.stringify({ games: { 'a.nds': { gameLanguage: 0 } } }));
+    expect(serializeGameData(data)).toBe(
+      crlf('{', '  "games": {', '    "a.nds": {', '      "gameLanguage": 0', '    }', '  }', '}'),
+    );
+  });
+
+  it('reads a value the loader has no language for as no language, like the launcher', () => {
+    const data = parseGameData(
+      JSON.stringify({
+        games: {
+          'eight.nds': { launchCount: 1, gameLanguage: 8 },
+          'auto.nds': { launchCount: 1, gameLanguage: 255 },
+          'neg.nds': { launchCount: 1, gameLanguage: -1 },
+          'half.nds': { launchCount: 1, gameLanguage: 1.5 },
+          'text.nds': { launchCount: 1, gameLanguage: '1' },
+        },
+      }),
+    );
+    for (const entry of data.entries) expect(entry.gameLanguage).toBeUndefined();
+  });
+
+  it('survives clearing the play stats, which leaves an entry holding only the language', () => {
+    const data = parseGameData(
+      JSON.stringify({ games: { 'a.nds': { launchCount: 2, playSeconds: 90, gameLanguage: 5 } } }),
+    );
+    const edited = setGameStats(data, 'a.nds', null, { launchCount: 0, playSeconds: 0 });
+    expect(serializeGameData(edited)).toBe(
+      crlf('{', '  "games": {', '    "a.nds": {', '      "gameLanguage": 5', '    }', '  }', '}'),
+    );
+  });
+});

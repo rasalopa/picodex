@@ -16,7 +16,8 @@
  *       "playSeconds": 4830,
  *       "lastPlayed": "2026-07-16 21:30",
  *       "path": "/roms/nds/Mario Kart DS.nds",
- *       "saveSlot": 2
+ *       "saveSlot": 2,
+ *       "gameLanguage": 1
  *     }
  *   },
  *   "sessionGame": "<fileName>",
@@ -25,11 +26,12 @@
  * }
  * ```
  *
- * All per-game keys are optional and omitted when falsy/empty; the session
- * keys exist at the top level only while a play session is open (it opens on
- * launch and closes at the next launcher boot). Only the known keys above are
- * modeled: unknown keys are dropped on a parse/serialize round trip, exactly
- * like the launcher itself does.
+ * All per-game keys are optional and omitted when falsy/empty, except that a
+ * `gameLanguage` of 0 (Japanese) is written; the session keys exist at the top
+ * level only while a play session is open (it opens on launch and closes at
+ * the next launcher boot). Only the known keys above are modeled: unknown keys
+ * are dropped on a parse/serialize round trip, exactly like the launcher
+ * itself does.
  */
 
 /** Per-game persisted data, keyed by ROM file name. */
@@ -84,10 +86,21 @@ export interface GameDataEntry {
    * carried through every write, or the picker would open on the main save.
    */
   saveSlot?: number;
+  /**
+   * The language Pico Loader starts the game in, by the DS firmware's numbers:
+   * 0 Japanese, 1 English, 2 French, 3 German, 4 Italian, 5 Spanish, 6 Chinese,
+   * 7 Korean. Undefined leaves it to the loader, which in DS mode keeps the
+   * console's. Picked in the launcher's menu; not editable here, but carried
+   * through every write. Launchers before it drop the key on save.
+   */
+  gameLanguage?: number;
 }
 
 /** Highest save slot the launcher names a save for (`.sav1` to `.sav9`). */
 const MAX_SAVE_SLOT = 9;
+
+/** Highest language number Pico Loader takes (7, Korean). */
+const MAX_GAME_LANGUAGE = 7;
 
 /** Open play session, persisted at the top level of gamedata.json. */
 export interface GameDataSession {
@@ -199,6 +212,15 @@ export function parseGameData(text: string): GameData {
       // the launcher reads a slot it can't name a save for as slot 0
       const saveSlot = readCount(game['saveSlot']);
       if (saveSlot > 0 && saveSlot <= MAX_SAVE_SLOT) entry.saveSlot = saveSlot;
+      // the launcher reads anything but 0 to 7 as no language
+      const gameLanguage = game['gameLanguage'];
+      if (
+        typeof gameLanguage === 'number' &&
+        Number.isInteger(gameLanguage) &&
+        gameLanguage >= 0 &&
+        gameLanguage <= MAX_GAME_LANGUAGE
+      )
+        entry.gameLanguage = gameLanguage;
       data.entries.push(entry);
     }
   }
@@ -219,10 +241,11 @@ export function parseGameData(text: string): GameData {
  * (ArduinoJson's `serializeJsonPretty`), no trailing newline.
  *
  * Field omission matches the launcher's `SaveAsync`: `favorite` only when
- * true, counts and `saveSlot` only when > 0, strings only when non-empty, and
- * the session keys at the top level only while a session is open (non-empty
- * `start`). Entries reset back to all-default state (not favorite, never
- * launched, no play time, slot 0) are pruned. Only known keys are written.
+ * true, counts and `saveSlot` only when > 0, `gameLanguage` whenever set,
+ * strings only when non-empty, and the session keys at the top level only
+ * while a session is open (non-empty `start`). Entries reset back to
+ * all-default state (not favorite, never launched, no play time, slot 0, no
+ * language) are pruned. Only known keys are written.
  */
 export function serializeGameData(data: GameData): string {
   const games: Record<string, unknown> = {};
@@ -234,7 +257,8 @@ export function serializeGameData(data: GameData): string {
       entry.launchCount <= 0 &&
       entry.playMinutes <= 0 &&
       !(entry.playSeconds !== undefined && entry.playSeconds > 0) &&
-      !(entry.saveSlot !== undefined && entry.saveSlot > 0)
+      !(entry.saveSlot !== undefined && entry.saveSlot > 0) &&
+      entry.gameLanguage === undefined
     )
       continue;
     const game: Record<string, unknown> = {};
@@ -250,6 +274,7 @@ export function serializeGameData(data: GameData): string {
       game['lastPlayed'] = entry.lastPlayed;
     if (entry.path !== undefined && entry.path.length > 0) game['path'] = entry.path;
     if (entry.saveSlot !== undefined && entry.saveSlot > 0) game['saveSlot'] = entry.saveSlot;
+    if (entry.gameLanguage !== undefined) game['gameLanguage'] = entry.gameLanguage;
     games[entry.fileName] = game;
   }
 
@@ -329,9 +354,9 @@ function getOrCreateEntry(
  *
  * Returns a new {@link GameData} — the input is never mutated; the session
  * and all unaffected entries are carried over untouched. An entry toggled
- * back to all-default state (no flags, never launched, no play time, main save) is
- * kept in `entries`: {@link serializeGameData} prunes it on write, exactly
- * like the launcher does.
+ * back to all-default state (no flags, never launched, no play time, main save,
+ * no language) is kept in `entries`: {@link serializeGameData} prunes it on
+ * write, exactly like the launcher does.
  */
 export function toggleFlag(
   data: GameData,
@@ -381,7 +406,8 @@ export interface GameStats {
  * non-finite inputs are clamped to non-negative integers. Returns a new
  * {@link GameData}; the input is never mutated. Setting both counts to 0
  * makes the entry default-valued, so, unless a flag (favorite/completed), a
- * save slot or play minutes from an older launcher keep it, {@link serializeGameData} prunes it on write, dropping its
+ * save slot, a language or play minutes from an older launcher keep it,
+ * {@link serializeGameData} prunes it on write, dropping its
  * lastPlayed/path too (the game leaves recents). That mirrors the launcher,
  * which prunes the same entry on its next save, so preserving those fields
  * here would only diverge from it for a single reload.
