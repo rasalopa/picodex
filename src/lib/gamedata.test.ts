@@ -966,3 +966,134 @@ describe('gameLanguage', () => {
     );
   });
 });
+
+describe('saves', () => {
+  /** An entry the launcher wrote on a console, with names and dates (written after "saveSlot"). */
+  const savesSample = crlf(
+    '{',
+    '  "games": {',
+    '    "C2 extras.nds": {',
+    '      "gameCode": "ATRP",',
+    '      "launchCount": 16,',
+    '      "playSeconds": 30,',
+    '      "lastPlayed": "2026-11-16 20:41",',
+    '      "saveSlot": 5,',
+    '      "saves": {',
+    '        "0": {',
+    '          "name": "Nuzlocke",',
+    '          "lastPlayed": "2026-11-16 20:40"',
+    '        },',
+    '        "2": {',
+    '          "name": "Pequeño ¿100%?"',
+    '        },',
+    '        "4": {',
+    '          "name": "テトリス ふたり",',
+    '          "lastPlayed": "2011-01-07 19:59"',
+    '        },',
+    '        "5": {',
+    '          "lastPlayed": "2026-11-16 20:41"',
+    '        }',
+    '      }',
+    '    }',
+    '  }',
+    '}',
+  );
+
+  it('round-trips launcher-written names and dates byte for byte', () => {
+    const data = parseGameData(savesSample);
+    expect(data.entries[0]?.saves).toEqual({
+      0: { name: 'Nuzlocke', lastPlayed: '2026-11-16 20:40' },
+      2: { name: 'Pequeño ¿100%?' },
+      4: { name: 'テトリス ふたり', lastPlayed: '2011-01-07 19:59' },
+      5: { lastPlayed: '2026-11-16 20:41' },
+    });
+    expect(serializeGameData(data)).toBe(savesSample);
+  });
+
+  it('survives a favorite toggle, so the save picker still shows the names', () => {
+    const next = toggleFavorite(parseGameData(savesSample), 'C2 extras.nds', 'ATRP');
+    expect(findEntry(next, 'C2 extras.nds')?.saves?.[4]?.name).toBe('テトリス ふたり');
+  });
+
+  it('keeps an entry that holds nothing but a save name from being pruned', () => {
+    const data = parseGameData(
+      JSON.stringify({ games: { 'a.nds': { saves: { 3: { name: '100%' } } } } }),
+    );
+    expect(serializeGameData(data)).toBe(
+      crlf(
+        '{',
+        '  "games": {',
+        '    "a.nds": {',
+        '      "saves": {',
+        '        "3": {',
+        '          "name": "100%"',
+        '        }',
+        '      }',
+        '    }',
+        '  }',
+        '}',
+      ),
+    );
+  });
+
+  it('reads only the saves and lengths the launcher reads', () => {
+    const twentyKana = 'テトリス'.repeat(5);
+    const data = parseGameData(
+      JSON.stringify({
+        games: {
+          'a.nds': {
+            launchCount: 1,
+            saves: {
+              '1': { name: twentyKana },
+              '2': { name: twentyKana + 'ふ', lastPlayed: '2026-11-16 20:40' },
+              '3': { name: 'a', lastPlayed: '2026-11-16 20:40:59' },
+              '4': { name: 7 },
+              '5': 'name',
+              '6': {},
+              '10': { name: 'ten' },
+              '01': { name: 'one' },
+              x: { name: 'x' },
+            },
+          },
+          'b.nds': { launchCount: 1, saves: { '1': { name: '' } } },
+          'c.nds': { launchCount: 1, saves: ['a'] },
+        },
+      }),
+    );
+    expect(data.entries[0]?.saves).toEqual({
+      1: { name: twentyKana },
+      2: { lastPlayed: '2026-11-16 20:40' },
+      3: { name: 'a' },
+    });
+    expect(data.entries[1]?.saves).toBeUndefined();
+    expect(data.entries[2]?.saves).toBeUndefined();
+  });
+
+  it('writes the saves in slot order and leaves out those with neither a name nor a date', () => {
+    const data: GameData = {
+      entries: [
+        {
+          fileName: 'a.nds',
+          favorite: false,
+          completed: false,
+          launchCount: 0,
+          playMinutes: 0,
+          saves: { 7: { name: 'b' }, 0: { lastPlayed: '2026-11-16 20:40' }, 2: { name: '' } },
+        },
+        {
+          fileName: 'b.nds',
+          favorite: false,
+          completed: false,
+          launchCount: 0,
+          playMinutes: 0,
+          saves: { 1: {} },
+        },
+      ],
+    };
+    const parsed = JSON.parse(serializeGameData(data)) as {
+      games: Record<string, { saves?: Record<string, unknown> }>;
+    };
+    expect(Object.keys(parsed.games)).toEqual(['a.nds']);
+    expect(Object.keys(parsed.games['a.nds'].saves ?? {})).toEqual(['0', '7']);
+  });
+});
