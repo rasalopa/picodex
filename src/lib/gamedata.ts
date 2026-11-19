@@ -38,6 +38,8 @@
  * itself does.
  */
 
+import { checkSaveName, tidySaveName } from './saveNames.ts';
+
 /** Per-game persisted data, keyed by ROM file name. */
 export interface GameDataEntry {
   /**
@@ -510,6 +512,42 @@ export function setGameStats(
   const edited: GameDataEntry = { ...entries[index], launchCount: clampCount(stats.launchCount) };
   if (playSeconds > 0) edited.playSeconds = playSeconds;
   else delete edited.playSeconds;
+  entries[index] = edited;
+  return { ...data, entries };
+}
+
+/**
+ * Sets the names of a game's saves, by save slot, as typed in the save names
+ * editor. Each name is tidied ({@link tidySaveName}) and an empty one clears
+ * that save's name. The date the launcher keeps for each save stays; a save
+ * left with neither is dropped, and so is `saves` once none is left. An
+ * undefined name, one {@link checkSaveName} refuses, or a slot outside 0 to 9
+ * leaves that save as it was. The entry is resolved like
+ * {@link toggleFlag}'s. Returns a new {@link GameData}; the input is never
+ * mutated.
+ */
+export function setGameSaveNames(
+  data: GameData,
+  fileName: string,
+  gameCode: string | null | undefined,
+  names: Partial<Record<number, string>>,
+): GameData {
+  const { entries, index } = getOrCreateEntry(data, fileName, gameCode);
+  const saves: Partial<Record<number, GameSaveInfo>> = { ...entries[index].saves };
+  for (const [key, typed] of Object.entries(names)) {
+    if (typed === undefined || !/^\d$/.test(key) || Number(key) > MAX_SAVE_SLOT) continue;
+    const slot = Number(key);
+    const name = tidySaveName(typed);
+    if (checkSaveName(name) !== null) continue;
+    const info: GameSaveInfo = { ...saves[slot] };
+    if (name.length > 0) info.name = name;
+    else delete info.name;
+    if (info.name === undefined && info.lastPlayed === undefined) delete saves[slot];
+    else saves[slot] = info;
+  }
+  const edited: GameDataEntry = { ...entries[index] };
+  if (Object.keys(saves).length > 0) edited.saves = saves;
+  else delete edited.saves;
   entries[index] = edited;
   return { ...data, entries };
 }

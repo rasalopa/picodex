@@ -5,6 +5,7 @@ import {
   isUsableGameCode,
   parseGameData,
   serializeGameData,
+  setGameSaveNames,
   setGameStats,
   sortedByLastPlayed,
   sortedByMostPlayed,
@@ -1095,5 +1096,60 @@ describe('saves', () => {
     };
     expect(Object.keys(parsed.games)).toEqual(['a.nds']);
     expect(Object.keys(parsed.games['a.nds'].saves ?? {})).toEqual(['0', '7']);
+  });
+
+  describe('setGameSaveNames', () => {
+    it('names, renames and clears saves, keeping the launcher dates', () => {
+      const data = parseGameData(savesSample);
+      const next = setGameSaveNames(data, 'C2 extras.nds', 'ATRP', {
+        0: 'Nuzlocke 2',
+        2: '  ',
+        4: ' テトリス\u3000',
+        5: 'Nueva',
+        7: 'Sin fecha',
+      });
+      expect(findEntry(next, 'C2 extras.nds')?.saves).toEqual({
+        0: { name: 'Nuzlocke 2', lastPlayed: '2026-11-16 20:40' },
+        4: { name: 'テトリス', lastPlayed: '2011-01-07 19:59' },
+        5: { name: 'Nueva', lastPlayed: '2026-11-16 20:41' },
+        7: { name: 'Sin fecha' },
+      });
+      expect(serializeGameData(data)).toBe(savesSample);
+    });
+
+    it('leaves a save as it was for a name the console cannot show', () => {
+      const data = parseGameData(savesSample);
+      const next = setGameSaveNames(data, 'C2 extras.nds', null, {
+        0: '♥',
+        2: 'a'.repeat(21),
+        4: undefined,
+        10: 'Ten',
+      });
+      expect(serializeGameData(next)).toBe(savesSample);
+    });
+
+    it('drops the saves, then the entry, once nothing is left', () => {
+      const data = parseGameData(
+        JSON.stringify({ games: { 'a.nds': { saves: { 3: { name: 'A' } } } } }),
+      );
+      const next = setGameSaveNames(data, 'a.nds', null, { 3: '' });
+      expect(findEntry(next, 'a.nds')?.saves).toBeUndefined();
+      expect(serializeGameData(next)).toBe(crlf('{', '  "games": {}', '}'));
+    });
+
+    it('creates the entry of a game that has none, with its game code', () => {
+      const next = setGameSaveNames({ entries: [] }, 'Game.nds', 'ATRP', { 0: 'Main' });
+      expect(next.entries).toEqual([
+        {
+          fileName: 'Game.nds',
+          gameCode: 'ATRP',
+          favorite: false,
+          completed: false,
+          launchCount: 0,
+          playMinutes: 0,
+          saves: { 0: { name: 'Main' } },
+        },
+      ]);
+    });
   });
 });

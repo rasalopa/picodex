@@ -13,6 +13,7 @@ import { forgetCard, loadLastCard, rememberCard } from '../lib/lastCard';
 import {
   parseGameData,
   serializeGameData,
+  setGameSaveNames,
   setGameStats,
   toggleFlag,
   type GameData,
@@ -164,6 +165,15 @@ export interface SdState {
    * {@link toggleFavorite} (queued, never rejects, no-op on stock launchers).
    */
   setStats(fileName: string, gameCode: string | null | undefined, stats: GameStats): Promise<void>;
+  /**
+   * Sets the names of a game's saves, by save slot (see `setGameSaveNames`),
+   * same write contract as {@link toggleFavorite}.
+   */
+  setSaveNames(
+    fileName: string,
+    gameCode: string | null | undefined,
+    names: Partial<Record<number, string>>,
+  ): Promise<void>;
 }
 
 const SdContext = createContext<SdState | null>(null);
@@ -523,6 +533,16 @@ export function SdProvider({ children }: { children: ReactNode }) {
     [runGameDataWrite],
   );
 
+  const setSaveNames = useCallback(
+    (
+      fileName: string,
+      gameCode: string | null | undefined,
+      names: Partial<Record<number, string>>,
+    ): Promise<void> =>
+      runGameDataWrite((data) => setGameSaveNames(data, fileName, gameCode, names)),
+    [runGameDataWrite],
+  );
+
   const value = useMemo(
     () => ({
       root,
@@ -547,6 +567,7 @@ export function SdProvider({ children }: { children: ReactNode }) {
       toggleFavorite,
       toggleCompleted,
       setStats,
+      setSaveNames,
     }),
     [
       root,
@@ -571,6 +592,7 @@ export function SdProvider({ children }: { children: ReactNode }) {
       toggleFavorite,
       toggleCompleted,
       setStats,
+      setSaveNames,
     ],
   );
 
