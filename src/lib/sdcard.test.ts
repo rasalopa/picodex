@@ -7,17 +7,22 @@ import {
   SETTINGS_FILE,
   ensureReadWritePermission,
   fileExists,
+  foundSaveSlots,
   getDir,
+  hasExtraSaves,
   isFileSystemAccessSupported,
   listEntries,
   looksLikeDspicoSd,
+  parseSaveFileName,
   pickSdRoot,
   readFileBytes,
   readFileText,
+  savesFolderOn,
   scanLibrary,
   writeFileBytes,
   writeFileText,
 } from './sdcard.ts';
+import type { LibraryFile } from './sdcard.ts';
 import { SYSTEMS, systemById } from './systems.ts';
 import type { System } from './systems.ts';
 
@@ -544,5 +549,112 @@ describe('scanLibrary', () => {
       ['gb', 'C.gb', 3],
       ['gbc', 'D.gbc', 4],
     ]);
+  });
+
+  describe('saves', () => {
+    it('notes the saves beside a DS rom by the names the launcher gives them', async () => {
+      const root = new FakeDirectoryHandle('root');
+      const nds = root.addDir('nds');
+      // a save listed before its rom counts the same
+      nds.addFile('Game.sav1');
+      nds.addFile('Game.nds');
+      nds.addFile('Game.sav');
+      nds.addFile('GAME.SAV9');
+      for (const name of ['Game.nds.sav2', 'Game.sav0', 'Game.sav10', 'Game.sav1.bak']) {
+        nds.addFile(name);
+      }
+      const found = await scanLibrary(asDir(root), SYSTEMS);
+      expect(found.map((f) => [f.fileName, f.savesBeside, f.savesInFolder])).toEqual([
+        ['Game.nds', 0b1000000011, undefined],
+      ]);
+    });
+
+    it('keeps the saves of a saves folder apart, whatever its case', async () => {
+      const root = new FakeDirectoryHandle('root');
+      const nds = root.addDir('nds');
+      nds.addFile('Game.nds');
+      nds.addDir('Saves').addFile('game.sav3');
+      const [game] = await scanLibrary(asDir(root), SYSTEMS);
+      expect([game.savesBeside, game.savesInFolder]).toEqual([undefined, 0b1000]);
+    });
+
+    it('gives the saves to every DS rom of the folder with that name', async () => {
+      const root = new FakeDirectoryHandle('root');
+      root.addFile('Game.nds');
+      root.addFile('Game.dsi');
+      root.addFile('Game.sav4');
+      const found = await scanLibrary(asDir(root), SYSTEMS);
+      expect(found.map((f) => f.savesBeside)).toEqual([0b10000, 0b10000]);
+    });
+
+    it('matches only saves of the same folder, folding only A-Z', async () => {
+      const root = new FakeDirectoryHandle('root');
+      const a = root.addDir('A');
+      a.addFile('Game.nds');
+      a.addDir('other').addFile('Game.sav2');
+      a.addFile('Émile.nds');
+      a.addFile('émile.sav1');
+      a.addFile('MARIO.nds');
+      a.addFile('mario.sav1');
+      const b = root.addDir('B');
+      b.addFile('Game.sav1');
+      // only DS games get save slots
+      b.addFile('Game.gba');
+      const found = await scanLibrary(asDir(root), SYSTEMS);
+      expect(found.map((f) => [f.fileName, f.savesBeside])).toEqual([
+        ['Game.nds', undefined],
+        ['Émile.nds', undefined],
+        ['MARIO.nds', 0b10],
+        ['Game.gba', undefined],
+      ]);
+    });
+  });
+});
+
+describe('parseSaveFileName', () => {
+  it('reads the slot and the name before the extension', () => {
+    expect(parseSaveFileName('Game.sav')).toEqual({ base: 'Game', slot: 0 });
+    expect(parseSaveFileName('Game.SAV7')).toEqual({ base: 'Game', slot: 7 });
+    expect(parseSaveFileName('Game.nds.sav1')).toEqual({ base: 'Game.nds', slot: 1 });
+  });
+
+  it('rejects names that are not a save', () => {
+    for (const name of ['Game.sav0', 'Game.sav10', 'Game.sav1.bak', 'Game.nds', 'Gamesav1']) {
+      expect(parseSaveFileName(name)).toBeNull();
+    }
+  });
+});
+
+describe('savesFolderOn', () => {
+  const settings = (raw: Record<string, unknown>) => ({ raw, associations: new Map() });
+
+  it('is on only for "saves", in any case', () => {
+    expect(savesFolderOn(settings({ saveLocation: 'saves' }))).toBe(true);
+    expect(savesFolderOn(settings({ saveLocation: 'SAVES' }))).toBe(true);
+    for (const saveLocation of ['rom', 'saves ', 1, null, undefined]) {
+      expect(savesFolderOn(settings({ saveLocation }))).toBe(false);
+    }
+    expect(savesFolderOn(null)).toBe(false);
+  });
+});
+
+describe('foundSaveSlots', () => {
+  const game: LibraryFile = {
+    system: mustSystem('nds'),
+    fileName: 'Game.nds',
+    size: 1,
+    path: [],
+    savesBeside: 0b1,
+    savesInFolder: 0b110,
+  };
+
+  it('adds the saves folder only when the launcher reads it', () => {
+    expect(foundSaveSlots(game, false)).toBe(0b1);
+    expect(foundSaveSlots(game, true)).toBe(0b111);
+    expect(foundSaveSlots({ ...game, savesBeside: undefined }, false)).toBe(0);
+  });
+
+  it('tells a game with extra saves', () => {
+    expect([0, 0b1, 0b10, 0b1000000000].map(hasExtraSaves)).toEqual([false, false, true, true]);
   });
 });

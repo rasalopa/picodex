@@ -17,6 +17,7 @@
  * flow through untouched; tests exercise them with in-memory fakes.
  */
 
+import type { ParsedSettings } from './settings.ts';
 import type { System } from './systems.ts';
 
 /**
@@ -327,6 +328,68 @@ export interface LibraryFile {
    * open a game through this, never by rebuilding the canonical layout.
    */
   path: readonly string[];
+  /**
+   * DS games only: the saves found beside the ROM, one bit per save slot (bit
+   * 0 for `Game.sav`, bits 1 to 9 for `Game.sav1` to `Game.sav9`). Absent
+   * when there are none. See {@link parseSaveFileName}.
+   */
+  savesBeside?: number;
+  /**
+   * DS games only: the saves found in the `saves` folder next to the ROM, as
+   * {@link savesBeside}. The launcher reads them only with
+   * `"saveLocation": "saves"` in its settings.
+   */
+  savesInFolder?: number;
+}
+
+/**
+ * Reads a file name as a DS save, by the launcher's rule (`ParseSaveFileName`):
+ * the name up to its last dot, then `.sav` in any case and nothing more for
+ * the main save, or one digit 1 to 9 for the extra saves `.sav1` to `.sav9`.
+ * The base is the game's name without its extension: `Game.nds` saves to
+ * `Game.sav1`, never to `Game.nds.sav1`.
+ *
+ * @returns The name before the extension and the save slot, or `null` when
+ *   `fileName` is not a save.
+ */
+export function parseSaveFileName(fileName: string): { base: string; slot: number } | null {
+  const match = /^(.*)\.sav([1-9]?)$/i.exec(fileName);
+  if (match === null) {
+    return null;
+  }
+  return { base: match[1], slot: match[2] === '' ? 0 : Number(match[2]) };
+}
+
+/** Lowers A-Z and nothing else, as the launcher's `strcasecmp` compares names. */
+function foldCase(name: string): string {
+  return name.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+}
+
+/**
+ * Whether the launcher keeps saves in a `saves` folder next to each game:
+ * `"saveLocation": "saves"` in its settings, in any case. Any other value, or
+ * no settings file, keeps them beside the game.
+ */
+export function savesFolderOn(settings: ParsedSettings | null): boolean {
+  const value = settings?.raw['saveLocation'];
+  return typeof value === 'string' && foldCase(value) === 'saves';
+}
+
+/**
+ * The saves of a DS game the launcher finds, one bit per save slot: the ones
+ * beside the game, and the ones in its `saves` folder when the launcher reads
+ * that folder (see {@link savesFolderOn}).
+ */
+export function foundSaveSlots(game: LibraryFile, savesFolder: boolean): number {
+  return (game.savesBeside ?? 0) | (savesFolder ? (game.savesInFolder ?? 0) : 0);
+}
+
+/**
+ * Whether `slots` holds an extra save, `.sav1` to `.sav9`: only then does the
+ * launcher ask which save to start.
+ */
+export function hasExtraSaves(slots: number): boolean {
+  return (slots & 0x3fe) !== 0;
 }
 
 /** How deep the card walks (library and health scan) go below the SD root. */
@@ -362,7 +425,9 @@ export function isAccessError(e: unknown): boolean {
  * `System Volume Information` on every card it touches — one such folder
  * must not abort the whole library). Each file is attributed by extension —
  * extensions are unique across systems, which also disambiguates the systems
- * that share a canonical folder (gb/gbc, ws/wsc, ngp/ngc).
+ * that share a canonical folder (gb/gbc, ws/wsc, ngp/ngc). DS games also get
+ * the saves found for them, from the names this walk reads anyway (see
+ * {@link LibraryFile.savesBeside}).
  *
  * @param root SD card root handle.
  * @param systems Systems to scan for, in the order results should appear.
@@ -386,6 +451,21 @@ export async function scanLibrary(
 
   let filesSeen = 0;
   const results: LibraryFile[] = [];
+  // DS saves by folder path and base name (case folded): the ones in each
+  // folder, and the ones in the `saves` folder of each folder
+  const savesBeside = new Map<string, number>();
+  const savesInFolder = new Map<string, number>();
+  const saveKey = (path: readonly string[], base: string) => [...path, foldCase(base)].join('/');
+  function noteSave(path: readonly string[], base: string, slot: number): void {
+    const key = saveKey(path, base);
+    savesBeside.set(key, (savesBeside.get(key) ?? 0) | (1 << slot));
+    const folder = path.at(-1);
+    if (folder !== undefined && foldCase(folder) === 'saves') {
+      const parentKey = saveKey(path.slice(0, -1), base);
+      savesInFolder.set(parentKey, (savesInFolder.get(parentKey) ?? 0) | (1 << slot));
+    }
+  }
+
   async function walk(dir: FileSystemDirectoryHandle, path: readonly string[]): Promise<void> {
     for await (const handle of dir.values()) {
       if (handle.name.startsWith('.')) {
@@ -414,6 +494,11 @@ export async function scanLibrary(
       if (path.length === 0 && handle.name.toLowerCase() === LAUNCHER_FILE) {
         continue;
       }
+      const save = parseSaveFileName(handle.name);
+      if (save !== null) {
+        noteSave(path, save.base, save.slot);
+        continue;
+      }
       const dot = handle.name.lastIndexOf('.');
       if (dot <= 0) {
         continue;
@@ -438,6 +523,23 @@ export async function scanLibrary(
   }
   await walk(root, []);
   onProgress?.(filesSeen);
+
+  // a save belongs to every DS rom of its folder with its base name, so
+  // `Game.nds` and `Game.dsi` share theirs, as on the console
+  for (const file of results) {
+    if (file.system.id !== 'nds') {
+      continue;
+    }
+    const key = saveKey(file.path, file.fileName.slice(0, file.fileName.lastIndexOf('.')));
+    const beside = savesBeside.get(key);
+    if (beside !== undefined) {
+      file.savesBeside = beside;
+    }
+    const inFolder = savesInFolder.get(key);
+    if (inFolder !== undefined) {
+      file.savesInFolder = inFolder;
+    }
+  }
 
   // group per system in `systems` order; the sort is stable, so files keep
   // their walk order within a system
