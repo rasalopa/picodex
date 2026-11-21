@@ -235,7 +235,8 @@
    game is not a favorite, rising on hover/focus; filled accent when it is. */
 
 .system-gallery__favorite,
-.system-gallery__completed {
+.system-gallery__completed,
+.system-gallery__saves {
   position: absolute;
   top: 4px;
   right: 4px;
@@ -265,12 +266,15 @@
 .system-gallery__favorite:hover,
 .system-gallery__favorite:focus-visible,
 .system-gallery__completed:hover,
-.system-gallery__completed:focus-visible {
+.system-gallery__completed:focus-visible,
+.system-gallery__saves:hover,
+.system-gallery__saves:focus-visible {
   opacity: 1;
 }
 
 .system-gallery__favorite:focus-visible,
-.system-gallery__completed:focus-visible {
+.system-gallery__completed:focus-visible,
+.system-gallery__saves:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
@@ -288,7 +292,8 @@
 /* While disabled the toggles keep their resting look; these rules outrank the
    global button:disabled dim, which would fade every filled heart to half */
 .system-gallery__favorite:disabled,
-.system-gallery__completed:disabled {
+.system-gallery__completed:disabled,
+.system-gallery__saves:disabled {
   cursor: default;
   opacity: 0.45;
 }
@@ -303,8 +308,21 @@
    time), but dimming for that faded every heart in the grid out and back on
    each click. The :has() selector also outranks the hover and --on rules. */
 .system-gallery__cover-wrap:has(> .system-gallery__cover--skeleton) .system-gallery__favorite,
-.system-gallery__cover-wrap:has(> .system-gallery__cover--skeleton) .system-gallery__completed {
+.system-gallery__cover-wrap:has(> .system-gallery__cover--skeleton) .system-gallery__completed,
+.system-gallery__cover-wrap:has(> .system-gallery__cover--skeleton) .system-gallery__saves {
   opacity: 0.3;
+}
+
+/* save names: under the pencil, on DS games with extra saves only; shows how
+   many saves the launcher's picker lists (the rest of its look is the heart's) */
+.system-gallery__saves {
+  top: 36px;
+  right: auto;
+  left: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
 }
 
 /* the badges pill doubles as the "edit play stats" button */

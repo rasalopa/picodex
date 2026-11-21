@@ -156,6 +156,17 @@ export const es: Dict = {
     save: 'Guardar',
     saving: 'Guardando…',
   },
+  saveNames: {
+    dialogLabel: (game: string) => `Poner nombre a las partidas de ${game}`,
+    title: (game: string) => `Nombres de partidas: ${game}`,
+    close: 'Cerrar',
+    mainSave: 'Partida principal',
+    slotName: (slot: number) => `Partida ${slot}`,
+    lastPlayed: (date: string) => `Última vez: ${date}`,
+    cancel: 'Cancelar',
+    save: 'Guardar',
+    saving: 'Guardando…',
+  },
   changelog: {
     dialogLabel: 'Novedades de PicoDex',
     title: 'Novedades',
@@ -482,6 +493,9 @@ export const es: Dict = {
     markCompleted: 'Marcar como completado',
     editStats: (title: string) => `Editar estadísticas de ${title}`,
     correctStats: 'Corregir partidas y tiempo de juego',
+    nameSaves: (title: string, count: number) =>
+      `Poner nombre a las ${count} partidas guardadas de ${title}`,
+    nameSavesHint: (count: number) => `${count} partidas guardadas: ponles nombre para el selector`,
     loaderCompat: (title: string) => `Compatibilidad del loader para ${title}`,
     loaderCompatHint: 'Qué hace el loader con este juego',
   },

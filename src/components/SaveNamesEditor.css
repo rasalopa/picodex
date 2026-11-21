@@ -1,0 +1,109 @@
+/* fullscreen overlay + centered dialog (the StatsEditor recipe); the list
+   scrolls when ten saves do not fit the window */
+
+.save-names__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: var(--overlay);
+  backdrop-filter: blur(3px);
+}
+
+.save-names {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: min(26rem, 100%);
+  max-height: 100%;
+  padding: 1rem 1.25rem 1.25rem;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-modal);
+  animation: save-names-enter 0.18s ease;
+}
+
+@keyframes save-names-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.save-names__header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.save-names__title {
+  margin: 0 auto 0 0;
+  font-size: 1.15rem;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.save-names__close {
+  flex: none;
+  padding: 0.2rem 0.6rem;
+  font-size: 1.1rem;
+  line-height: 1.4;
+}
+
+.save-names__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0.25rem 0 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.save-names__row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.save-names__line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.8rem;
+}
+
+.save-names__date,
+.save-names__count {
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.save-names__row input[aria-invalid='true'] {
+  border-color: var(--warn);
+}
+
+.save-names__count {
+  margin-left: auto;
+}
+
+.save-names__count--over {
+  color: var(--warn);
+}
+
+.save-names__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+}

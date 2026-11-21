@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CompatSheet } from '../components/CompatSheet';
 import { CoverPicker } from '../components/CoverPicker';
+import { SaveNamesEditor } from '../components/SaveNamesEditor';
 import { StatsEditor } from '../components/StatsEditor';
 import { ProgressBar } from '../components/ProgressBar';
 import { coverBmpCroppedPreviewBlob } from '../lib/coverart';
@@ -19,7 +20,15 @@ import {
   parseNdsSupportsDsiMode,
 } from '../lib/rom';
 import type { RomKind } from '../lib/loaderlists';
-import { COVERS, getDir, readFile, type LibraryFile } from '../lib/sdcard';
+import {
+  COVERS,
+  foundSaveSlots,
+  getDir,
+  hasExtraSaves,
+  readFile,
+  savesFolderOn,
+  type LibraryFile,
+} from '../lib/sdcard';
 import type { System } from '../lib/systems';
 import { IconPencil } from '../components/icons';
 import { useSd } from '../state/SdContext';
@@ -113,6 +122,21 @@ function playBadge(t: Dict, entry: GameDataEntry): string | null {
 }
 
 /**
+ * The slots the launcher's save picker lists for a game: the main save first,
+ * then every save found. `null` when the game has no extra save, since the
+ * launcher then opens it without the picker.
+ */
+function pickerSlots(game: LibraryFile, savesFolder: boolean): number[] | null {
+  const found = foundSaveSlots(game, savesFolder);
+  if (!hasExtraSaves(found)) return null;
+  const slots = [0];
+  for (let slot = 1; slot <= 9; slot++) {
+    if ((found & (1 << slot)) !== 0) slots.push(slot);
+  }
+  return slots;
+}
+
+/**
  * Cover gallery of one system: every game of the system as a card with its
  * cover art (cropped to the launcher's visible 106x96 area), resolved
  * progressively from the SD card with a small worker pool. Covers are matched
@@ -122,7 +146,8 @@ function playBadge(t: Dict, entry: GameDataEntry): string | null {
  * carry play-time badges plus heart and check buttons that toggle the
  * favorite/completed flags on the card (writing gamedata.json back), and
  * favorites sort first. A pencil button on each card opens the manual cover
- * picker for when the automatic matcher chose the wrong box art. On NDS —
+ * picker for when the automatic matcher chose the wrong box art, and below it
+ * a DS game with extra saves gets a button to name them. On NDS —
  * the only system pico-loader boots — an info button opens the per-game
  * loader-compatibility sheet when the card carries loader lists.
  */
@@ -132,6 +157,7 @@ export function SystemGallery({ system, onBack }: { system: System; onBack: () =
     games,
     coverIndex,
     gameData,
+    settings,
     loaderLists,
     toggleFavorite,
     toggleCompleted,
@@ -158,6 +184,12 @@ export function SystemGallery({ system, onBack }: { system: System; onBack: () =
     gameCode: string | null;
     launchCount: number;
     playSeconds: number;
+  } | null>(null);
+  /** Game whose saves are being named, `null` while the modal is closed. */
+  const [namingSaves, setNamingSaves] = useState<{
+    game: LibraryFile;
+    gameCode: string | null;
+    slots: number[];
   } | null>(null);
   /** Game whose loader-compat sheet is open, `null` while closed. */
   const [compatFor, setCompatFor] = useState<{
@@ -395,6 +427,7 @@ export function SystemGallery({ system, onBack }: { system: System; onBack: () =
     return true;
   });
   const filtering = normalizedQuery.length > 0 || onlyFavorites || onlyCompleted;
+  const savesFolder = savesFolderOn(settings);
 
   /**
    * Titles listed around `game` in this grid, for the cover dialog's
@@ -490,6 +523,8 @@ export function SystemGallery({ system, onBack }: { system: System; onBack: () =
           {visibleCards.map(({ game, cover, entry }) => {
             const title = titleOf(game.fileName);
             const badge = entry === undefined ? null : playBadge(t, entry);
+            // the names go to gamedata.json, so without one there is nothing to write to
+            const saveSlots = gameData === null ? null : pickerSlots(game, savesFolder);
             return (
               <li key={gameKey(game)} className="system-gallery__card">
                 <span className="system-gallery__cover-wrap">
@@ -525,6 +560,26 @@ export function SystemGallery({ system, onBack }: { system: System; onBack: () =
                   >
                     <IconPencil className="system-gallery__edit-icon" />
                   </button>
+                  {saveSlots !== null && (
+                    <button
+                      type="button"
+                      className="system-gallery__saves"
+                      aria-label={t.gallery.nameSaves(title, saveSlots.length)}
+                      title={
+                        cover === undefined
+                          ? t.gallery.resolving
+                          : t.gallery.nameSavesHint(saveSlots.length)
+                      }
+                      // same gate as the heart
+                      disabled={cover === undefined}
+                      onClick={() => {
+                        if (cover === undefined) return;
+                        setNamingSaves({ game, gameCode: cover.code ?? null, slots: saveSlots });
+                      }}
+                    >
+                      {saveSlots.length}
+                    </button>
+                  )}
                   {gameData !== null && (
                     <button
                       type="button"
@@ -670,6 +725,20 @@ export function SystemGallery({ system, onBack }: { system: System; onBack: () =
             // setStats commits to gameData directly, so the badge updates
             // from live state; no refresh needed
             setEditingStats(null);
+          }}
+        />
+      )}
+
+      {namingSaves !== null && (
+        <SaveNamesEditor
+          game={namingSaves.game}
+          gameCode={namingSaves.gameCode}
+          slots={namingSaves.slots}
+          saves={
+            gameData === null ? undefined : findEntry(gameData, namingSaves.game.fileName)?.saves
+          }
+          onClose={() => {
+            setNamingSaves(null);
           }}
         />
       )}
