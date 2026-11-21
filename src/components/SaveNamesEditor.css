@@ -58,6 +58,12 @@
   line-height: 1.4;
 }
 
+.save-names__hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
 .save-names__list {
   display: flex;
   flex-direction: column;
@@ -93,10 +99,7 @@
   border-color: var(--warn);
 }
 
-.save-names__count {
-  margin-left: auto;
-}
-
+.save-names__problem,
 .save-names__count--over {
   color: var(--warn);
 }

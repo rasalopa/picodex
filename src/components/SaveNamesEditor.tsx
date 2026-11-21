@@ -1,9 +1,15 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { GameSaveInfo } from '../lib/gamedata';
-import { checkSaveName, MAX_SAVE_NAME_CHARS, tidySaveName } from '../lib/saveNames';
+import {
+  checkSaveName,
+  MAX_SAVE_NAME_CHARS,
+  tidySaveName,
+  type SaveNameProblem,
+} from '../lib/saveNames';
 import type { LibraryFile } from '../lib/sdcard';
 import { useSd } from '../state/SdContext';
 import { useT } from '../i18n';
+import type { Dict } from '../i18n/en';
 import './SaveNamesEditor.css';
 
 export interface SaveNamesEditorProps {
@@ -15,6 +21,19 @@ export interface SaveNamesEditorProps {
   /** The entry's saves as gamedata.json holds them, undefined for none. */
   saves: Partial<Record<number, GameSaveInfo>> | undefined;
   onClose: () => void;
+}
+
+/** A character as an error shows it: quoted, or as its code point when it has no visible shape. */
+function shownChar(char: string): string {
+  if (!/^[\p{C}\p{M}\p{Z}]$/u.test(char)) return `"${char}"`;
+  const hex = (char.codePointAt(0) ?? 0).toString(16).toUpperCase();
+  return `U+${hex.padStart(4, '0')}`;
+}
+
+function problemText(t: Dict, problem: SaveNameProblem): string {
+  return problem.kind === 'cannotDraw'
+    ? t.saveNames.cannotDraw(shownChar(problem.char))
+    : t.saveNames.tooLong(MAX_SAVE_NAME_CHARS);
 }
 
 /**
@@ -98,6 +117,8 @@ export function SaveNamesEditor({ game, gameCode, slots, saves, onClose }: SaveN
           </button>
         </header>
 
+        <p className="save-names__hint">{t.saveNames.hint}</p>
+
         <ul className="save-names__list">
           {rows.map(({ slot, name, problem }) => {
             const id = `${idPrefix}-${slot}`;
@@ -123,12 +144,16 @@ export function SaveNamesEditor({ game, gameCode, slots, saves, onClose }: SaveN
                   spellCheck={false}
                   disabled={saving}
                   aria-invalid={problem !== null}
+                  aria-describedby={problem === null ? undefined : `${id}-problem`}
                   onChange={(e) => {
                     const value = e.target.value;
                     setNames((prev) => ({ ...prev, [slot]: value }));
                   }}
                 />
                 <div className="save-names__line">
+                  <span id={`${id}-problem`} className="save-names__problem">
+                    {problem === null ? '' : problemText(t, problem)}
+                  </span>
                   <span
                     className={
                       problem?.kind === 'tooLong'
