@@ -39,7 +39,7 @@ function problemText(t: Dict, problem: SaveNameProblem): string {
 /**
  * Modal to name a DS game's saves, the names the launcher's save picker shows
  * in place of "Main save" and "Save N". Each row checks its name as it is
- * typed (see checkSaveName) and Save stays off while any row has a problem.
+ * typed (see checkSaveName) and Save stays off while an edited row has a problem.
  * The last played date is the launcher's and only shown. Writes through the SD
  * context's queued gamedata writer, and only when a name changed.
  */
@@ -77,16 +77,19 @@ export function SaveNamesEditor({ game, gameCode, slots, saves, onClose }: SaveN
   }, [onClose]);
 
   const rows = slots.map((slot) => {
-    const name = tidySaveName(names[slot] ?? '');
-    return { slot, name, problem: checkSaveName(name) };
+    const stored = saves?.[slot]?.name ?? '';
+    const typed = names[slot] ?? '';
+    const name = tidySaveName(typed);
+    return { slot, stored, name, edited: typed !== stored, problem: checkSaveName(name) };
   });
-  const blocked = rows.some((row) => row.problem !== null);
+  // a stored name with a problem, written by hand, blocks Save only once it is edited
+  const blocked = rows.some((row) => row.edited && row.problem !== null);
 
   function save() {
     if (savingRef.current || blocked) return;
     const changed: Partial<Record<number, string>> = {};
-    for (const { slot, name } of rows) {
-      if (name !== (saves?.[slot]?.name ?? '')) changed[slot] = name;
+    for (const { slot, stored, name, edited } of rows) {
+      if (edited && name !== stored) changed[slot] = name;
     }
     // nothing to write: a game without an entry must not get one just for opening this
     if (Object.keys(changed).length === 0) {
