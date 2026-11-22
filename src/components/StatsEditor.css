@@ -25,6 +25,10 @@
   animation: stats-editor-enter 0.18s ease;
 }
 
+.stats-editor:focus {
+  outline: none;
+}
+
 @keyframes stats-editor-enter {
   from {
     opacity: 0;

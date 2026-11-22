@@ -717,6 +717,8 @@ export function SystemGallery({ system, onBack }: { system: System; onBack: () =
 
       {editingStats !== null && (
         <StatsEditor
+          // the fields start from the props once, so another game needs a new editor
+          key={gameKey(editingStats.game)}
           game={editingStats.game}
           gameCode={editingStats.gameCode}
           launchCount={editingStats.launchCount}
