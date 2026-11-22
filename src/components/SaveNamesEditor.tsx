@@ -52,7 +52,18 @@ export function SaveNamesEditor({ game, gameCode, slots, saves, onClose }: SaveN
   );
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const title = game.fileName.replace(/\.[^.]+$/, '');
+
+  // move focus into the dialog on open, and restore it to the trigger on close
+  // (the app's modal convention, as in CompatSheet)
+  useEffect(() => {
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    dialogRef.current?.focus();
+    return () => {
+      previouslyFocused?.focus?.();
+    };
+  }, []);
 
   // Escape closes (unless a write is in flight).
   useEffect(() => {
@@ -97,6 +108,8 @@ export function SaveNamesEditor({ game, gameCode, slots, saves, onClose }: SaveN
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="save-names"
         role="dialog"
         aria-modal="true"

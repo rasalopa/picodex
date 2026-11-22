@@ -731,6 +731,8 @@ export function SystemGallery({ system, onBack }: { system: System; onBack: () =
 
       {namingSaves !== null && (
         <SaveNamesEditor
+          // the names start from the props once, so another game needs a new editor
+          key={gameKey(namingSaves.game)}
           game={namingSaves.game}
           gameCode={namingSaves.gameCode}
           slots={namingSaves.slots}

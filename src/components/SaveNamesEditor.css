@@ -27,6 +27,10 @@
   animation: save-names-enter 0.18s ease;
 }
 
+.save-names:focus {
+  outline: none;
+}
+
 @keyframes save-names-enter {
   from {
     opacity: 0;
