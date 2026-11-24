@@ -11,7 +11,7 @@ export const es: Dict = {
       library: 'Biblioteca',
       covers: 'Carátulas',
       stats: 'Pico Enhanced',
-      associations: 'Asociaciones',
+      associations: 'Ajustes',
       screenshots: 'Capturas',
       health: 'Salud',
     },
@@ -143,6 +143,38 @@ export const es: Dict = {
     discard: 'Descartar cambios',
     saveToSd: 'Guardar en la SD',
     saving: 'Guardando…',
+  },
+  exitCombo: {
+    title: 'Teclas para salir del juego',
+    intro:
+      'Las teclas que mantienes en un juego de DS para volver a Pico Launcher. PicoDex las guarda como exitCombo en /_pico/settings.json.',
+    keys: 'Teclas de salida',
+    keyNames: {
+      L: 'L',
+      R: 'R',
+      Up: 'Arriba',
+      Down: 'Abajo',
+      Left: 'Izquierda',
+      Right: 'Derecha',
+      Start: 'Start',
+      Select: 'Select',
+    },
+    useDefault: 'Volver a las de fábrica',
+    problems: {
+      otherKeys: 'Solo se pueden usar L, R, Start, Select y la cruceta.',
+      tooFew: 'Elige al menos tres teclas.',
+      noStartOrSelect: 'Elige también Start o Select.',
+      leftAndRight: 'Izquierda y Derecha no se pueden mantener a la vez.',
+      upAndDown: 'Arriba y Abajo no se pueden mantener a la vez.',
+      resetKeys:
+        'Muchos juegos se reinician al mantener L, R, Start y Select a la vez, antes de que la salida actúe.',
+    },
+    storedIgnored: (text) =>
+      `settings.json tiene "${text}", que no es una combinación válida, así que la salida sigue siendo L+R+Derecha+Select.`,
+    oldLoader:
+      'El Pico Loader de esta tarjeta no lee estas teclas, así que la salida sigue siendo L+R+Derecha+Select. Hace falta un Pico Loader Enhanced más nuevo que la v1.0.1.',
+    launcher:
+      'Para llegar al loader, estas teclas necesitan un Pico Launcher Enhanced más nuevo que la v1.11.0. Las versiones anteriores y el launcher oficial borran exitCombo de settings.json la primera vez que guardan.',
   },
   statsEditor: {
     dialogLabel: (game: string) => `Editar estadísticas de ${game}`,

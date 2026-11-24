@@ -1,0 +1,29 @@
+.exit-combo {
+  margin-bottom: 2.5rem;
+}
+
+.exit-combo__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.exit-combo__keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.exit-combo__key {
+  min-width: 3rem;
+  color: var(--text-dim);
+}
+
+/* a picked key: the same raspberry as a picked favorite filter */
+.exit-combo__key[aria-pressed='true'],
+.exit-combo__key[aria-pressed='true']:hover:not(:disabled) {
+  color: var(--accent-text);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}

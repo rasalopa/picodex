@@ -21,7 +21,7 @@ export const en = {
       library: 'Library',
       covers: 'Covers',
       stats: 'Pico Enhanced',
-      associations: 'Associations',
+      associations: 'Settings',
       screenshots: 'Screenshots',
       health: 'Health',
     },
@@ -151,6 +151,38 @@ export const en = {
     discard: 'Discard changes',
     saveToSd: 'Save to SD',
     saving: 'Saving…',
+  },
+  exitCombo: {
+    title: 'In-game exit keys',
+    intro:
+      'The keys you hold in a DS game to go back to Pico Launcher. PicoDex saves them as exitCombo in /_pico/settings.json.',
+    keys: 'Exit keys',
+    keyNames: {
+      L: 'L',
+      R: 'R',
+      Up: 'Up',
+      Down: 'Down',
+      Left: 'Left',
+      Right: 'Right',
+      Start: 'Start',
+      Select: 'Select',
+    },
+    useDefault: 'Back to default',
+    problems: {
+      otherKeys: 'Only L, R, Start, Select and the d-pad can be used.',
+      tooFew: 'Pick at least three keys.',
+      noStartOrSelect: 'Pick Start or Select too.',
+      leftAndRight: "Left and Right can't be held together.",
+      upAndDown: "Up and Down can't be held together.",
+      resetKeys:
+        'Many games restart when L, R, Start and Select are held together, before the exit can act.',
+    },
+    storedIgnored: (text: string) =>
+      `settings.json has "${text}", which isn't a valid combo, so the exit stays on L+R+Right+Select.`,
+    oldLoader:
+      "The Pico Loader on this card doesn't read these keys, so the exit stays on L+R+Right+Select. They need Pico Loader Enhanced newer than v1.0.1.",
+    launcher:
+      'These keys need Pico Launcher Enhanced newer than v1.11.0 to reach the loader. Older versions and the official launcher delete exitCombo from settings.json the first time they save.',
   },
   statsEditor: {
     dialogLabel: (game: string) => `Edit play stats for ${game}`,

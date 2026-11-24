@@ -10,6 +10,7 @@ import { LibraryView } from './views/LibraryView';
 import { CoversView } from './views/CoversView';
 import { StatsView } from './views/StatsView';
 import { AssociationsView } from './views/AssociationsView';
+import { ExitComboEditor } from './components/ExitComboEditor';
 import { ScreenshotsView } from './views/ScreenshotsView';
 import { HealthView } from './views/HealthView';
 import { DropImport } from './components/DropImport';
@@ -244,7 +245,12 @@ function Workspace() {
         {activeTab === 'library' && <LibraryView />}
         {activeTab === 'covers' && <CoversView />}
         {activeTab === 'stats' && <StatsView />}
-        {activeTab === 'associations' && <AssociationsView />}
+        {activeTab === 'associations' && (
+          <>
+            <ExitComboEditor />
+            <AssociationsView />
+          </>
+        )}
         {activeTab === 'screenshots' && <ScreenshotsView />}
         {activeTab === 'health' && <HealthView />}
       </main>
