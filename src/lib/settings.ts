@@ -8,7 +8,8 @@
  * leading dot, matched case-insensitively by the launcher) to an object of
  * shape `{ "appPath": string }`.
  *
- * PicoDex edits only `fileAssociations`. Every other top-level key — including
+ * PicoDex edits only `fileAssociations` and `exitCombo`, the keys of the in-game
+ * exit in Pico Launcher Enhanced. Every other top-level key — including
  * keys unknown to PicoDex that future launcher versions may add — is preserved
  * verbatim through a parse/serialize round-trip.
  */
@@ -172,6 +173,24 @@ export function removeAssociation(parsed: ParsedSettings, ext: string): boolean 
     return false;
   }
   return parsed.associations.delete(normalized);
+}
+
+/** The `exitCombo` text as it is in the file, or `null` when there is none as text. */
+export function getExitCombo(parsed: ParsedSettings): string | null {
+  const value = parsed.raw['exitCombo'];
+  return typeof value === 'string' ? value : null;
+}
+
+/**
+ * Sets `exitCombo`, or removes it with `null`, which leaves the exit on the loader's own
+ * L+R+Right+Select.
+ */
+export function setExitCombo(parsed: ParsedSettings, text: string | null): void {
+  if (text === null) {
+    delete parsed.raw['exitCombo'];
+  } else {
+    parsed.raw['exitCombo'] = text;
+  }
 }
 
 /**

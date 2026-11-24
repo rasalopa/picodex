@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  getExitCombo,
   parseSettings,
   readSettingsBytes,
   removeAssociation,
   serializeSettings,
   setAssociation,
+  setExitCombo,
 } from './settings.ts';
 
 /**
@@ -305,5 +307,24 @@ describe('readSettingsBytes', () => {
   it('reads an empty file as empty settings, like parseSettings', () => {
     const read = readSettingsBytes(new Uint8Array());
     expect('settings' in read && read.settings.associations.size).toBe(0);
+  });
+});
+
+describe('exitCombo', () => {
+  it('reads only a text, and sets or removes it keeping the other keys', () => {
+    expect(getExitCombo(parseSettings('{"exitCombo": 5}'))).toBeNull();
+    const parsed = parseSettings('{"theme": "material", "exitCombo": "L+R+Start+Down"}');
+    expect(getExitCombo(parsed)).toBe('L+R+Start+Down');
+    setExitCombo(parsed, 'L+R+Up+Select');
+    expect(JSON.parse(serializeSettings(parsed))).toEqual({
+      theme: 'material',
+      exitCombo: 'L+R+Up+Select',
+      fileAssociations: {},
+    });
+    setExitCombo(parsed, null);
+    expect(JSON.parse(serializeSettings(parsed))).toEqual({
+      theme: 'material',
+      fileAssociations: {},
+    });
   });
 });
