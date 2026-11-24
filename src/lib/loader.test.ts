@@ -3,6 +3,7 @@ import { buildFolderBanner, encodeBannerIcon } from './banner';
 import {
   isEnhancedLauncher,
   loaderApiCapabilities,
+  loaderTakesExitKeys,
   parseLoaderApiVersion,
   parseNdsRomTitle,
 } from './loader';
@@ -92,5 +93,23 @@ describe('isEnhancedLauncher', () => {
   it('is false when there is no banner or the rom is truncated', () => {
     expect(isEnhancedLauncher(new Uint8Array(0x1000))).toBe(false);
     expect(isEnhancedLauncher(new Uint8Array(0x10))).toBe(false);
+  });
+});
+
+describe('loaderTakesExitKeys', () => {
+  /** A header with the Enhanced magic or not, ending where `entryPoint` says. */
+  function enhancedHeader(magic: number, entryPoint: number): Uint8Array {
+    const bytes = new Uint8Array(0x500);
+    const view = new DataView(bytes.buffer);
+    view.setUint32(0, entryPoint, true);
+    view.setUint32(0x480, magic, true);
+    return bytes;
+  }
+
+  it('needs the magic and an entry point past the exit keys word', () => {
+    expect(loaderTakesExitKeys(enhancedHeader(0x31454c50, 0x0600048c))).toBe(true);
+    expect(loaderTakesExitKeys(enhancedHeader(0x31454c50, 0x06000488))).toBe(false);
+    expect(loaderTakesExitKeys(enhancedHeader(0, 0x0600048c))).toBe(false);
+    expect(loaderTakesExitKeys(loader7Bytes(4))).toBe(false);
   });
 });

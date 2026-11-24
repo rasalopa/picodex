@@ -32,6 +32,29 @@ export function parseLoaderApiVersion(picoLoader7: Uint8Array): number | null {
   return version;
 }
 
+/** The Pico Loader Enhanced part of the header starts at 0x480 with the magic 'PLE1'. */
+const ENHANCED_OFFSET = 0x480;
+const ENHANCED_MAGIC = 0x31454c50;
+
+/** Where the header ends once it has the `exitComboKeys` word at 0x488. */
+const EXIT_KEYS_HEADER_END = 0x48c;
+
+/**
+ * Whether `picoLoader7.bin` takes the exit keys the launcher passes it: a Pico Loader
+ * Enhanced header whose entry point, right after the header, is past the `exitComboKeys`
+ * word. Builds from before that word have code there.
+ */
+export function loaderTakesExitKeys(picoLoader7: Uint8Array): boolean {
+  if (picoLoader7.length < EXIT_KEYS_HEADER_END) {
+    return false;
+  }
+  const view = new DataView(picoLoader7.buffer, picoLoader7.byteOffset, picoLoader7.byteLength);
+  return (
+    view.getUint32(ENHANCED_OFFSET, true) === ENHANCED_MAGIC &&
+    view.getUint32(0, true) >= 0x06000000 + EXIT_KEYS_HEADER_END
+  );
+}
+
 /** Capability of a Pico Loader API version; labels live in i18n `library.capabilities`. */
 export type LoaderCapability = 'gameLoading' | 'returnToLauncher' | 'cheats';
 

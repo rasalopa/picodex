@@ -19,7 +19,12 @@ import {
   type GameData,
   type GameStats,
 } from '../lib/gamedata';
-import { isEnhancedLauncher, parseLoaderApiVersion, parseNdsRomTitle } from '../lib/loader';
+import {
+  isEnhancedLauncher,
+  loaderTakesExitKeys,
+  parseLoaderApiVersion,
+  parseNdsRomTitle,
+} from '../lib/loader';
 import { parseApList, parsePatchList, parseSaveList, type LoaderLists } from '../lib/loaderlists';
 import { readSettingsBytes, type ParsedSettings, type SettingsProblem } from '../lib/settings';
 import {
@@ -52,6 +57,8 @@ export interface CardInfo {
   launcherModified: number | null;
   /** Pico Loader ABI version from `picoLoader7.bin`, or `null`. */
   loaderApiVersion: number | null;
+  /** True when `picoLoader7.bin` takes the in-game exit keys from the launcher. */
+  loaderTakesExitKeys: boolean;
   /** True when `_picoboot.nds` is the Pico Launcher Enhanced fork (banner marker). */
   isEnhancedFork: boolean;
   /**
@@ -200,6 +207,7 @@ const EMPTY_CARD_INFO: CardInfo = {
   launcherTitle: null,
   launcherModified: null,
   loaderApiVersion: null,
+  loaderTakesExitKeys: false,
   isEnhancedFork: false,
   hasScreenshots: false,
 };
@@ -221,6 +229,7 @@ async function readCardInfo(root: FileSystemDirectoryHandle): Promise<CardInfo> 
     const loader7 = await readFileBytes(picoDir, 'picoLoader7.bin');
     if (loader7 !== null) {
       info.loaderApiVersion = parseLoaderApiVersion(loader7);
+      info.loaderTakesExitKeys = loaderTakesExitKeys(loader7);
     }
   }
   info.hasScreenshots = (await getDir(root, SCREENSHOTS)) !== null;
