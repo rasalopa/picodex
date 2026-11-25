@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentType } from 'react';
+import { useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { ProgressBar } from './components/ProgressBar';
 import { isFileSystemAccessSupported } from './lib/sdcard';
 import { SdProvider, useSd } from './state/SdContext';
@@ -187,8 +187,8 @@ function Welcome({ onWhatsNew }: { onWhatsNew: () => void }) {
   );
 }
 
-/** Tabbed workspace shown once an SD card is open. */
-function Workspace() {
+/** Tabbed workspace shown once an SD card is open, under the page header it keeps in view. */
+function Workspace({ header }: { header: ReactNode }) {
   const { root, error, refresh, loading, progress, cardInfo, gameData } = useSd();
   const t = useT();
   const [tab, setTab] = useState<Tab>('library');
@@ -212,26 +212,30 @@ function Workspace() {
   const activeTab = tabs.some((tabDef) => tabDef.id === tab) ? tab : 'library';
   return (
     <>
-      <nav className="app__tabs" aria-label={t.app.sections}>
-        {tabs.map(({ id, label, Icon }) => (
-          <button
-            key={id}
-            className={activeTab === id ? 'app__tab app__tab--active' : 'app__tab'}
-            aria-current={activeTab === id ? 'page' : undefined}
-            onClick={() => setTab(id)}
-          >
-            <Icon className="app__tab-icon" />
-            {label(t)}
+      {/* the header and the tabs stay at the top together while the page scrolls */}
+      <div className="app__top">
+        {header}
+        <nav className="app__tabs" aria-label={t.app.sections}>
+          {tabs.map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              className={activeTab === id ? 'app__tab app__tab--active' : 'app__tab'}
+              aria-current={activeTab === id ? 'page' : undefined}
+              onClick={() => setTab(id)}
+            >
+              <Icon className="app__tab-icon" />
+              {label(t)}
+            </button>
+          ))}
+          <span className="app__sd-name" title={t.app.openSdFolder}>
+            <span className="app__sd-dot" aria-hidden="true" />
+            {root?.name}
+          </span>
+          <button className="app__reload" onClick={() => void refresh()} disabled={loading}>
+            {loading ? t.app.reloading : t.app.reload}
           </button>
-        ))}
-        <span className="app__sd-name" title={t.app.openSdFolder}>
-          <span className="app__sd-dot" aria-hidden="true" />
-          {root?.name}
-        </span>
-        <button className="app__reload" onClick={() => void refresh()} disabled={loading}>
-          {loading ? t.app.reloading : t.app.reload}
-        </button>
-      </nav>
+        </nav>
+      </div>
       {loading && (
         <span className="app__loading" role="status">
           <ProgressBar />
@@ -320,15 +324,24 @@ function Shell() {
   const { root } = useSd();
   const t = useT();
   const [showChangelog, setShowChangelog] = useState(false);
+  // the landing page has its own big title, so the header carries the
+  // wordmark only once a card is open; the repository card is on both
+  const header = (
+    <header className="app__header">
+      {root && <Wordmark />}
+      <RepoCard />
+    </header>
+  );
   return (
     <div className="app">
-      {/* the landing page has its own big title, so the header carries the
-          wordmark only once a card is open; the repository card is on both */}
-      <header className="app__header">
-        {root && <Wordmark />}
-        <RepoCard />
-      </header>
-      {root ? <Workspace /> : <Welcome onWhatsNew={() => setShowChangelog(true)} />}
+      {root ? (
+        <Workspace header={header} />
+      ) : (
+        <>
+          {header}
+          <Welcome onWhatsNew={() => setShowChangelog(true)} />
+        </>
+      )}
       {/* three groups, each kept on one line; on narrow screens each group takes
           its own line and the separators between groups hide (see App.css) */}
       <footer className="app__footer">

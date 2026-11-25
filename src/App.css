@@ -195,6 +195,15 @@
   font-size: 0.875rem;
 }
 
+/* the header and the tabs of an open card, kept in view while the page scrolls */
+.app__top {
+  position: sticky;
+  top: 0;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(8px);
+  z-index: 5;
+}
+
 .app__tabs {
   display: flex;
   align-items: center;
@@ -202,11 +211,6 @@
   padding: 0.5rem 0;
   border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
-  position: sticky;
-  top: 0;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(8px);
-  z-index: 5;
 }
 
 .app__tab {
