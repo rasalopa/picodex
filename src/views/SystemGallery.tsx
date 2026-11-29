@@ -147,8 +147,8 @@ function pickerSlots(game: LibraryFile, savesFolder: boolean): number[] | null {
  * favorite/completed flags on the card (writing gamedata.json back), and
  * favorites sort first. A pencil button on each card opens the manual cover
  * picker for when the automatic matcher chose the wrong box art, and below it
- * a DS game with extra saves gets a button to name them. On NDS —
- * the only system pico-loader boots — an info button opens the per-game
+ * a DS game with extra saves gets a button to name them. On NDS (the only
+ * system pico-loader boots), an info button opens the per-game
  * loader-compatibility sheet when the card carries loader lists.
  */
 export function SystemGallery({ system, onBack }: { system: System; onBack: () => void }) {

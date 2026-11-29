@@ -18,7 +18,7 @@ describe('checkSaveName', () => {
   });
 
   it('refuses a character the font lacks, before the length', () => {
-    for (const char of ['♥', '漢', '«', 'ª', 'ｱ', '—', '🎮', '\n', '\t', '\x7f', '\u0301']) {
+    for (const char of ['♥', '漢', '«', 'ª', 'ｱ', '\u2014', '🎮', '\n', '\t', '\x7f', '\u0301']) {
       expect(checkSaveName(`a${char}`)).toEqual({ kind: 'cannotDraw', char });
     }
     expect(checkSaveName(`${'a'.repeat(30)}♥`)).toEqual({ kind: 'cannotDraw', char: '♥' });

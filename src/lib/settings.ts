@@ -9,8 +9,8 @@
  * shape `{ "appPath": string }`.
  *
  * PicoDex edits only `fileAssociations` and `exitCombo`, the keys of the in-game
- * exit in Pico Launcher Enhanced. Every other top-level key — including
- * keys unknown to PicoDex that future launcher versions may add — is preserved
+ * exit in Pico Launcher Enhanced. Every other top-level key, including
+ * keys unknown to PicoDex that future launcher versions may add, is preserved
  * verbatim through a parse/serialize round-trip.
  */
 
