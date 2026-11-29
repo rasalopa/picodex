@@ -5,6 +5,32 @@ reader's language, sourced from [`src/lib/changelog.ts`](src/lib/changelog.ts) â
 a counterpart there. The [Releases](https://github.com/rasalopa/picodex/releases) carry the full
 notes for each version.
 
+## 0.13.0 (2026-11-28)
+
+PicoDex names the saves of a DS game and picks the keys of the in-game exit, and it speaks Italian.
+
+- **PicoDex is in Italian.** [@mrCabez](https://github.com/mrCabez) translated it and the readme
+  too, which is now [README.it.md](README.it.md). IT is in the footer.
+- **The saves of a DS game can have names.** A DS game with extra saves gets a button in the
+  gallery to name them. Pico Launcher Enhanced 1.12.0 shows each name in its save picker in place
+  of Main save or Save N, with the day the save was last played. The console fits about 13
+  characters, and PicoDex points out a character the console can't draw.
+- **The keys of the in-game exit, in the Settings tab.** The Associations tab is now Settings.
+  Above the file associations it picks the keys you hold in a DS game to go back to the launcher,
+  and saves them as `exitCombo` in `settings.json`. It shows only with Pico Launcher Enhanced on
+  the card, won't save keys the loader would refuse, and says so when the card's Pico Loader
+  doesn't read them. Smealm proposed the keys.
+- **Play time in seconds.** Pico Launcher Enhanced 1.12.0 measures play time with its loader and
+  stores it as `playSeconds`. PicoDex shows and edits that. The old `playMinutes` stays in the
+  file but is not shown.
+- **What the launcher stores stays.** Marking a game or editing its stats keeps the language the
+  game starts in and the names and dates of its saves. 0.12.0 dropped them.
+- **The header stays at the top.** With a card open, the logo and the repository link scrolled
+  away and only the tabs stayed. Now all of it stays in view.
+- **The stats editor sticks to its game.** From the keyboard, another game's stats button could
+  be reached behind the open editor, which then saved the first game's numbers to the second. It
+  starts over for each game now.
+
 ## 0.12.0 (2026-11-06)
 
 PicoDex speaks German, and it no longer forgets the save each game was last launched on.

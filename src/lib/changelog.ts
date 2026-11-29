@@ -35,6 +35,36 @@ export { REPO_URL } from './repo';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.13.0',
+    date: '2026-11-28',
+    changes: [
+      {
+        text: {
+          en: 'PicoDex is now in Italian, translated by mrCabez, and so is the readme.',
+          es: 'PicoDex ya está en italiano, traducido por mrCabez, y el README también.',
+        },
+      },
+      {
+        text: {
+          en: 'You can name the saves of a DS game from the gallery. Pico Launcher Enhanced 1.12.0 shows each name in its save picker, with the day the save was last played.',
+          es: 'Puedes ponerles nombre a las partidas de un juego de DS desde la galería. Pico Launcher Enhanced 1.12.0 muestra cada nombre en su lista de partidas, con el día en que se jugó por última vez.',
+        },
+      },
+      {
+        text: {
+          en: 'The Associations tab is now Settings, and it picks the keys you hold in a DS game to go back to the launcher. They need Pico Launcher Enhanced 1.12.0 and Pico Loader Enhanced 1.1.0.',
+          es: 'La pestaña Asociaciones ahora es Ajustes, y en ella eliges las teclas que mantienes en un juego de DS para volver al launcher. Necesitan Pico Launcher Enhanced 1.12.0 y Pico Loader Enhanced 1.1.0.',
+        },
+      },
+      {
+        text: {
+          en: 'Play time is shown and edited in seconds, as Pico Launcher Enhanced 1.12.0 measures it with its loader.',
+          es: 'El tiempo de juego se muestra y se edita en segundos, como lo mide Pico Launcher Enhanced 1.12.0 con su loader.',
+        },
+      },
+    ],
+  },
+  {
     version: '0.12.0',
     date: '2026-11-06',
     changes: [
