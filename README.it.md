@@ -7,7 +7,7 @@
 [![Release](https://img.shields.io/github/v/release/rasalopa/picodex?color=e04b62)](https://github.com/rasalopa/picodex/releases)
 [![License](https://img.shields.io/github/license/rasalopa/picodex)](LICENSE)
 
-[English](README.md) | [Deutsch](README.de.md) | Italiano
+[English](README.md) | [Deutsch](README.de.md) | Italiano | [Русский](README.ru.md)
 
 > Gestisci la scheda SD di [Pico Launcher](https://github.com/LNH-team/pico-launcher) dal browser, sul [DSpico](https://github.com/LNH-team/dspico) o su qualsiasi flashcart che lo esegue. Copertine, organizzazione della libreria, preferiti e statistiche di gioco. Niente da installare, nessun backend, i tuoi file non lasciano mai il tuo computer.
 
