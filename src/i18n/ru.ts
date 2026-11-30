@@ -40,6 +40,8 @@ export const ru = {
     lastCardAskAgain:
       'Карта, которую вы открывали в прошлый раз. Браузер снова запросит разрешение на доступ.',
     pickDifferent: 'Выбрать другую карту',
+    unsupported:
+      'Ваш браузер не поддерживает открытие папок на компьютере, а PicoDex использует эту возможность для чтения SD-карты. Откройте эту страницу в Chrome, Edge или Opera на настольном компьютере или ноутбуке.',
     waitingForFolder: 'Ожидание папки…',
     whatsNewButton: 'Что нового в PicoDex',
     features: {
@@ -464,7 +466,8 @@ export const ru = {
     editStats: (title: string) => `Редактировать статистику игры ${title}`,
     correctStats: 'Исправить количество запусков и время игры',
     nameSaves: (title: string, count: number) => `Назовите ${count} сохранений игры ${title}`,
-    nameSavesHint: (count: number) => `${count} сохранений: задайте имена для меню выбора сохранений`,
+    nameSavesHint: (count: number) =>
+      `${count} сохранений: задайте имена для меню выбора сохранений`,
     loaderCompat: (title: string) => `Совместимость загрузчика для ${title}`,
     loaderCompatHint: 'Что загрузчик делает с этой игрой',
   },
