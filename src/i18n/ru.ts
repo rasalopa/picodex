@@ -8,7 +8,7 @@ export const ru = {
       library: 'Библиотека',
       covers: 'Обложки',
       stats: 'Статистика',
-      associations: 'Связи файлов',
+      associations: 'Настройки',
       screenshots: 'Скриншоты',
       health: 'Состояние',
     },
@@ -40,6 +40,8 @@ export const ru = {
     lastCardAskAgain:
       'Карта, которую вы открывали в прошлый раз. Браузер снова запросит разрешение на доступ.',
     pickDifferent: 'Выбрать другую карту',
+    unsupported:
+      'Ваш браузер не поддерживает открытие папок на компьютере, а PicoDex использует эту возможность для чтения SD-карты. Откройте эту страницу в Chrome, Edge или Opera на настольном компьютере или ноутбуке.',
     waitingForFolder: 'Ожидание папки…',
     whatsNewButton: 'Что нового в PicoDex',
     features: {
@@ -97,6 +99,38 @@ export const ru = {
     saveToSd: 'Сохранить на SD',
     saving: 'Сохранение…',
   },
+  exitCombo: {
+    title: 'Клавиши выхода из игры',
+    intro:
+      'Клавиши, которые нужно зажать в игре на DS, чтобы вернуться в Pico Launcher. PicoDex сохраняет их как exitCombo в /_pico/settings.json.',
+    keys: 'Клавиши выхода',
+    keyNames: {
+      L: 'L',
+      R: 'R',
+      Up: 'Вверх',
+      Down: 'Вниз',
+      Left: 'Влево',
+      Right: 'Вправо',
+      Start: 'Start',
+      Select: 'Select',
+    },
+    useDefault: 'Восстановить значения по умолчанию',
+    problems: {
+      otherKeys: 'Можно использовать только L, R, Start, Select и кнопки крестовины.',
+      tooFew: 'Выберите не менее трёх клавиш.',
+      noStartOrSelect: 'Также выберите Start или Select.',
+      leftAndRight: 'Нельзя одновременно зажимать Влево и Вправо.',
+      upAndDown: 'Нельзя одновременно зажимать Вверх и Вниз.',
+      resetKeys:
+        'Во многих играх одновременное нажатие L, R, Start и Select приводит к перезапуску игры, прежде чем сработает выход.',
+    },
+    storedIgnored: (text: string) =>
+      `В settings.json указано "${text}", но это недопустимая комбинация. Поэтому для выхода используется L+R+Right+Select.`,
+    oldLoader:
+      'Установленный на этой карте Pico Loader не поддерживает эти клавиши, поэтому для выхода используется L+R+Right+Select. Требуется Pico Loader Enhanced версии новее v1.0.1.',
+    launcher:
+      'Для передачи этих клавиш загрузчику требуется Pico Launcher Enhanced версии новее v1.11.0. Старые версии и официальный лаунчер удаляют exitCombo из settings.json при первом же сохранении файла.',
+  },
   statsEditor: {
     dialogLabel: (game: string) => `Редактировать статистику игры ${game} `,
     title: (game: string) => `Редактирование статистики — ${game} `,
@@ -105,6 +139,20 @@ export const ru = {
     playTime: 'Время игры',
     hours: 'Часы',
     minutes: 'Минуты',
+    cancel: 'Отмена',
+    save: 'Сохранить',
+    saving: 'Сохранение…',
+  },
+  saveNames: {
+    dialogLabel: (game: string) => `Названия сохранений игры ${game}`,
+    title: (game: string) => `Названия сохранений: ${game}`,
+    close: 'Закрыть',
+    hint: 'На экране консоли помещается около 13 символов. Более длинные названия отображаются с началом и концом, разделёнными символами "...".',
+    mainSave: 'Основное сохранение',
+    slotName: (slot: number) => `Сохранение ${slot}`,
+    lastPlayed: (date: string) => `Последняя игра: ${date}`,
+    cannotDraw: (char: string) => `Консоль не может отобразить символ ${char}`,
+    tooLong: (max: number) => `Не более ${max} символов`,
     cancel: 'Отмена',
     save: 'Сохранить',
     saving: 'Сохранение…',
@@ -417,6 +465,9 @@ export const ru = {
     markCompleted: 'Отметить как пройденную',
     editStats: (title: string) => `Редактировать статистику игры ${title}`,
     correctStats: 'Исправить количество запусков и время игры',
+    nameSaves: (title: string, count: number) => `Назовите ${count} сохранений игры ${title}`,
+    nameSavesHint: (count: number) =>
+      `${count} сохранений: задайте имена для меню выбора сохранений`,
     loaderCompat: (title: string) => `Совместимость загрузчика для ${title}`,
     loaderCompatHint: 'Что загрузчик делает с этой игрой',
   },
