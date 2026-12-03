@@ -14,7 +14,7 @@ export const it: Translation<Dict> = {
       library: 'Libreria',
       covers: 'Copertine',
       stats: 'Pico Enhanced',
-      associations: 'Associazioni',
+      associations: 'Impostazioni',
       screenshots: 'Screenshot',
       health: 'Diagnostica',
     },
@@ -150,6 +150,38 @@ export const it: Translation<Dict> = {
     saveToSd: 'Salva sulla SD',
     saving: 'Salvataggio…',
   },
+  exitCombo: {
+    title: 'Tasti per uscire dal gioco',
+    intro:
+      'I tasti da tenere premuti in un gioco DS per tornare a Pico Launcher. PicoDex li salva come exitCombo in /_pico/settings.json.',
+    keys: 'Tasti di uscita',
+    keyNames: {
+      L: 'L',
+      R: 'R',
+      Up: 'Su',
+      Down: 'Giù',
+      Left: 'Sinistra',
+      Right: 'Destra',
+      Start: 'Start',
+      Select: 'Select',
+    },
+    useDefault: 'Ripristina predefiniti',
+    problems: {
+      otherKeys: 'Si possono usare solo L, R, Start, Select e la croce direzionale.',
+      tooFew: 'Scegli almeno tre tasti.',
+      noStartOrSelect: 'Scegli anche Start o Select.',
+      leftAndRight: 'Sinistra e Destra non si possono tenere premuti insieme.',
+      upAndDown: 'Su e Giù non si possono tenere premuti insieme.',
+      resetKeys:
+        "Molti giochi si riavviano tenendo premuti insieme L, R, Start e Select, prima che l'uscita possa avere effetto.",
+    },
+    storedIgnored: (text: string) =>
+      `settings.json contiene "${text}", che non è una combinazione valida, quindi per uscire resta L+R+Destra+Select.`,
+    oldLoader:
+      'Il Pico Loader su questa scheda non legge questi tasti, quindi per uscire resta L+R+Destra+Select. Serve un Pico Loader Enhanced più recente della v1.0.1.',
+    launcher:
+      'Per arrivare al loader, questi tasti richiedono un Pico Launcher Enhanced più recente della v1.11.0. Le versioni precedenti e il launcher ufficiale eliminano exitCombo da settings.json la prima volta che salvano.',
+  },
   statsEditor: {
     dialogLabel: (game: string) => `Modifica le statistiche di gioco di ${game}`,
     title: (game: string) => `Modifica statistiche — ${game}`,
@@ -158,6 +190,20 @@ export const it: Translation<Dict> = {
     playTime: 'Tempo di gioco',
     hours: 'Ore',
     minutes: 'Minuti',
+    cancel: 'Annulla',
+    save: 'Salva',
+    saving: 'Salvataggio…',
+  },
+  saveNames: {
+    dialogLabel: (game: string) => `Dai un nome ai salvataggi di ${game}`,
+    title: (game: string) => `Nomi dei salvataggi: ${game}`,
+    close: 'Chiudi',
+    hint: 'Sulla console ci stanno circa 13 caratteri; dei nomi più lunghi si vedono solo inizio e fine, con "..." in mezzo.',
+    mainSave: 'Salvataggio principale',
+    slotName: (slot: number) => `Salvataggio ${slot}`,
+    lastPlayed: (date: string) => `Ultima partita: ${date}`,
+    cannotDraw: (char: string) => `La console non può mostrare ${char}`,
+    tooLong: (max: number) => `Massimo ${max} caratteri`,
     cancel: 'Annulla',
     save: 'Salva',
     saving: 'Salvataggio…',
@@ -265,7 +311,7 @@ export const it: Translation<Dict> = {
     ownImageHint:
       'Va bene qualsiasi PNG o JPG. Viene allungata per riempire la copertina, come le box art scaricate.',
     catalogFailed: (message: string) =>
-      `Impossibile scaricare l'elenco delle box art. Puoi premere Riprova, oppure usare un'immagine del tuo computer nella scheda successiva. Dettagli: ${message}`,
+      `Impossibile scaricare l'elenco delle box art. Puoi premere Riprova, oppure usare un'immagine del tuo computer nella sezione successiva. Dettagli: ${message}`,
     retry: 'Riprova',
     loadingCatalog: 'Caricamento del catalogo delle box art…',
     noMatches: (query: string) => `Nessuna box art corrisponde a “${query}”.`,
@@ -509,6 +555,9 @@ export const it: Translation<Dict> = {
     markCompleted: 'Segna come completato',
     editStats: (title: string) => `Modifica le statistiche di gioco di ${title}`,
     correctStats: 'Correggi numero di avvii e tempo di gioco',
+    nameSaves: (title: string, count: number) => `Dai un nome ai ${count} salvataggi di ${title}`,
+    nameSavesHint: (count: number) =>
+      `${count} salvataggi: dai loro un nome per riconoscerli nella schermata di scelta`,
     loaderCompat: (title: string) => `Compatibilità del loader per ${title}`,
     loaderCompatHint: 'Cosa fa il loader per questo gioco',
   },
