@@ -12,8 +12,8 @@ import { vi } from 'vitest';
 export interface FakeOptions {
   /** `open()` throws outright, as in Firefox private browsing. */
   openThrows?: boolean;
-  /** `open()` fails asynchronously. */
-  openFails?: 'error' | 'blocked';
+  /** `open()` fails asynchronously, or never answers at all. */
+  openFails?: 'error' | 'blocked' | 'never';
   /** The database exists without the app's stores, so they have to be created. */
   needsUpgrade?: boolean;
   /** Starting a transaction throws, e.g. on a closing connection. */
@@ -94,6 +94,7 @@ export function installFakeIndexedDb(options: FakeOptions = {}): FakeIndexedDb {
         onblocked: undefined as (() => void) | undefined,
       };
       queueMicrotask(() => {
+        if (options.openFails === 'never') return;
         if (options.openFails === 'error') {
           req.onerror?.();
           return;

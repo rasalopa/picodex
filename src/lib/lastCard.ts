@@ -51,11 +51,27 @@ function isDirectoryHandle(value: unknown): value is FileSystemDirectoryHandle {
   );
 }
 
+/** Milliseconds the welcome screen waits for the remembered card. */
+const LOOKUP_TIMEOUT_MS = 1500;
+
 /**
  * Returns the remembered card, or null when there is none. Only queries the
  * permission, never asks for it, so this is safe to call on page load.
+ *
+ * The welcome screen shows no button until this settles, so it has to settle:
+ * a lookup that fails or takes longer than `timeoutMs` counts as no card, and
+ * an answer that comes later is dropped instead of swapping the button.
  */
-export async function loadLastCard(): Promise<LastCard | null> {
+export function loadLastCard(timeoutMs = LOOKUP_TIMEOUT_MS): Promise<LastCard | null> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), timeoutMs);
+    void lookUpLastCard()
+      .then(resolve, () => resolve(null))
+      .finally(() => clearTimeout(timer));
+  });
+}
+
+async function lookUpLastCard(): Promise<LastCard | null> {
   const stored = await withStore<unknown>(HANDLE_STORE, 'readonly', (store) => store.get(KEY));
   if (!isDirectoryHandle(stored)) {
     return null;

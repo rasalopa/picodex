@@ -108,6 +108,23 @@ describe('when storage misbehaves', () => {
     expect(await loadLastCard()).toBeNull();
   });
 
+  it('offers no card when the database never answers, so the welcome screen still gets a button', async () => {
+    installFakeIndexedDb({ openFails: 'never' });
+    expect(await loadLastCard(10)).toBeNull();
+  });
+
+  it('offers no card when the permission check never answers', async () => {
+    installFakeIndexedDb();
+    const stuck = {
+      name: 'STUCK',
+      kind: 'directory',
+      queryPermission: () => new Promise<PermissionState>(() => {}),
+    } as unknown as FileSystemDirectoryHandle;
+    await rememberCard(stuck);
+
+    expect(await loadLastCard(10)).toBeNull();
+  });
+
   it('offers no card when the store cannot be opened', async () => {
     installFakeIndexedDb({ transactionThrows: true });
 
