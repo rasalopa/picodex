@@ -607,6 +607,11 @@ export const ru = {
     deleteError: (message: string) => `Не удалось удалить: ${message}`,
     deleted: (name: string) => `${name} удалён с карты.`,
   },
+  units: {
+    bytes: 'Б',
+    kilobytes: 'КБ',
+    megabytes: 'МБ',
+  },
 };
 
 export type Dict = typeof ru;

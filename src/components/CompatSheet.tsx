@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { compatForGame, type GameCompat, type RomKind } from '../lib/loaderlists';
 import { useSd } from '../state/SdContext';
-import { useT } from '../i18n';
+import { useLang, useT, type Lang } from '../i18n';
 import type { Dict } from '../i18n/en';
 import './CompatSheet.css';
 
@@ -33,18 +33,23 @@ export interface CompatSheetProps {
 /** Visual tone of one compatibility row. */
 type Tone = 'ok' | 'neutral' | 'warn';
 
-/** "512" or "1.5" — integral values without the pointless ".0". */
-function formatNumber(n: number): string {
-  return Number.isInteger(n) ? String(n) : n.toFixed(1);
+/** "512" or "1.5" (French "1,5") — integral values without the pointless ".0". */
+function formatNumber(n: number, lang: Lang): string {
+  const decimals = Number.isInteger(n) ? 0 : 1;
+  return new Intl.NumberFormat(lang, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+    useGrouping: false,
+  }).format(n);
 }
 
-/** Human save size: "512 B", "8 KB", "1 MB". */
-function formatSize(bytes: number): string {
+/** Human save size: "512 B", "8 KB", "1 MB", with the language's unit symbols. */
+function formatSize(bytes: number, t: Dict, lang: Lang): string {
   const KB = 1024;
   const MB = KB * KB;
-  if (bytes >= MB) return `${formatNumber(bytes / MB)} MB`;
-  if (bytes >= KB) return `${formatNumber(bytes / KB)} KB`;
-  return `${String(bytes)} B`;
+  if (bytes >= MB) return `${formatNumber(bytes / MB, lang)} ${t.units.megabytes}`;
+  if (bytes >= KB) return `${formatNumber(bytes / KB, lang)} ${t.units.kilobytes}`;
+  return `${formatNumber(bytes, lang)} ${t.units.bytes}`;
 }
 
 /** Tone + text for the anti-piracy row. */
@@ -75,7 +80,7 @@ function apRow(
 }
 
 /** Tone + text for the save row. */
-function saveRow(t: Dict, save: GameCompat['save']): { tone: Tone; text: string } {
+function saveRow(t: Dict, lang: Lang, save: GameCompat['save']): { tone: Tone; text: string } {
   if (save.source === 'homebrew-none') {
     return { tone: 'neutral', text: t.compat.save.homebrewNone };
   }
@@ -88,13 +93,13 @@ function saveRow(t: Dict, save: GameCompat['save']): { tone: Tone; text: string 
     return {
       tone: 'ok',
       text: t.compat.save.dsiWare(
-        formatSize(save.sizeBytes),
-        save.privateSizeBytes ? formatSize(save.privateSizeBytes) : null,
+        formatSize(save.sizeBytes, t, lang),
+        save.privateSizeBytes ? formatSize(save.privateSizeBytes, t, lang) : null,
       ),
     };
   }
   if (save.source === 'nand-header') {
-    return { tone: 'ok', text: t.compat.save.nandHeader(formatSize(save.sizeBytes)) };
+    return { tone: 'ok', text: t.compat.save.nandHeader(formatSize(save.sizeBytes, t, lang)) };
   }
   if (save.source === 'default' || save.saveType === null) {
     return { tone: 'neutral', text: t.compat.save.defaultSize };
@@ -104,7 +109,10 @@ function saveRow(t: Dict, save: GameCompat['save']): { tone: Tone; text: string 
   }
   return {
     tone: 'ok',
-    text: t.compat.save.listed(t.compat.saveTypes[save.saveType], formatSize(save.sizeBytes)),
+    text: t.compat.save.listed(
+      t.compat.saveTypes[save.saveType],
+      formatSize(save.sizeBytes, t, lang),
+    ),
   };
 }
 
@@ -184,6 +192,7 @@ export function CompatSheet({
 }: CompatSheetProps) {
   const { loaderLists } = useSd();
   const t = useT();
+  const { lang } = useLang();
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -268,7 +277,7 @@ export function CompatSheet({
               <Row
                 label={t.compat.saveLabel}
                 hint={t.compat.hints.save[compat.kind]}
-                {...saveRow(t, compat.save)}
+                {...saveRow(t, lang, compat.save)}
               />
               <Row
                 label={t.compat.patchLabel}

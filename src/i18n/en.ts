@@ -712,6 +712,12 @@ export const en = {
     deleteError: (message: string) => `Could not delete it: ${message}`,
     deleted: (name: string) => `${name} deleted from the card.`,
   },
+  // Symbols after a file or save size ("8 KB"); each language owns its own (French writes Ko).
+  units: {
+    bytes: 'B',
+    kilobytes: 'KB',
+    megabytes: 'MB',
+  },
 };
 
 /** The contract every language file must satisfy. */

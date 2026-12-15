@@ -699,4 +699,9 @@ export const es: Dict = {
     deleteError: (message: string) => `No se pudo borrar: ${message}`,
     deleted: (name: string) => `${name} borrada de la tarjeta.`,
   },
+  units: {
+    bytes: 'B',
+    kilobytes: 'KB',
+    megabytes: 'MB',
+  },
 };

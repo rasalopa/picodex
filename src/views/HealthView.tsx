@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSd, type SdMessage } from '../state/SdContext';
 import { fsMessage } from '../state/fsMessage';
-import { useT } from '../i18n';
+import { useLang, useT, type Lang } from '../i18n';
+import type { Dict } from '../i18n/en';
 import {
   findDuplicateSaves,
   findOrphanSaves,
@@ -25,10 +26,16 @@ function sectionClass(ok: boolean): string {
   return `health-view__section health-view__section--${ok ? 'ok' : 'warn'}`;
 }
 
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+/** "512 B", "1.2 KB", "3.0 MB" (French "1,2 Ko"): one decimal above a kilobyte. */
+function formatSize(bytes: number, t: Dict, lang: Lang): string {
+  if (bytes < 1024) return `${bytes} ${t.units.bytes}`;
+  const oneDecimal = new Intl.NumberFormat(lang, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+    useGrouping: false,
+  });
+  if (bytes < 1024 * 1024) return `${oneDecimal.format(bytes / 1024)} ${t.units.kilobytes}`;
+  return `${oneDecimal.format(bytes / (1024 * 1024))} ${t.units.megabytes}`;
 }
 
 /** Toggles `key` in a set, immutably (for checkbox selection state). */
@@ -100,6 +107,7 @@ function ConfirmDelete({
 export function HealthView() {
   const { root, games, refresh, loading, cardInfo } = useSd();
   const t = useT();
+  const { lang } = useLang();
   const [scanning, setScanning] = useState(false);
   const [filesSeen, setFilesSeen] = useState(0);
   const [scan, setScan] = useState<ScanResult | null>(null);
@@ -365,7 +373,7 @@ export function HealthView() {
               <>
                 <p>
                   <span className="health-view__warn">
-                    {t.health.junkCount(scan.junkFiles.length, formatSize(junkSize))}
+                    {t.health.junkCount(scan.junkFiles.length, formatSize(junkSize, t, lang))}
                   </span>{' '}
                   {t.health.junkKinds1}
                   <code>._*</code>
@@ -380,7 +388,9 @@ export function HealthView() {
                       {scan.junkFiles.map((file) => (
                         <li key={[...file.path, file.name].join('/')}>
                           <code>{[...file.path, file.name].join('/')}</code>{' '}
-                          <span className="health-view__dim">({formatSize(file.size)})</span>
+                          <span className="health-view__dim">
+                            ({formatSize(file.size, t, lang)})
+                          </span>
                         </li>
                       ))}
                     </ul>
