@@ -23,8 +23,8 @@ You will need a Chromium-based browser and, ideally, a DSpico SD card (a folder 
 
 ## Translations
 
-PicoDex ships in English, Spanish, Russian and German, and more languages are welcome, **including a
-partial one.** Every key is optional and anything you leave out reads in English, so thirty strings
+PicoDex ships in English, Spanish, German, Italian, Russian and French, and more languages are welcome,
+**including a partial one.** Every key is optional and anything you leave out reads in English, so thirty strings
 translated is a real contribution, not a draft.
 
 **You do not need a DSpico or an SD card for this**, whatever the section above says. A browser is

@@ -19,6 +19,7 @@
 import { en, type Dict } from './en';
 import { de } from './de';
 import { es } from './es';
+import { fr } from './fr';
 import { it } from './it';
 import { ru } from './ru';
 
@@ -53,6 +54,7 @@ const REGISTRY = {
   en: { label: 'EN' },
   de: { label: 'DE', translation: de },
   es: { label: 'ES', translation: es },
+  fr: { label: 'FR', translation: fr },
   it: { label: 'IT', translation: it },
   ru: { label: 'RU', translation: ru },
 } satisfies Record<string, Entry>;
