@@ -25,7 +25,7 @@ import './ExitComboEditor.css';
  * Shown only with Pico Launcher Enhanced on the card, the launcher that passes the keys on.
  */
 export function ExitComboEditor() {
-  const { root, settings, cardInfo, refresh } = useSd();
+  const { root, loading, settings, cardInfo, refresh } = useSd();
   const t = useT();
   /** Keys picked here; `null` shows the keys the exit uses now. */
   const [draft, setDraft] = useState<number | null>(null);
@@ -45,7 +45,7 @@ export function ExitComboEditor() {
   const dirty = draft !== null && text !== stored;
 
   const handleSave = async () => {
-    if (saving || problem !== null) return;
+    if (saving || loading || problem !== null) return;
     setSaving(true);
     setSaveError(null);
     try {
@@ -131,7 +131,7 @@ export function ExitComboEditor() {
               type="button"
               className="primary"
               onClick={() => void handleSave()}
-              disabled={saving || problem !== null}
+              disabled={saving || loading || problem !== null}
             >
               {saving ? t.associations.saving : t.associations.saveToSd}
             </button>

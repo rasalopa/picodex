@@ -172,7 +172,7 @@ export function AssociationsView() {
   };
 
   const handleSave = async () => {
-    if (draft === null || saving) return;
+    if (draft === null || saving || loading) return;
     setSaving(true);
     setSaveError(null);
     try {
@@ -328,7 +328,7 @@ export function AssociationsView() {
               type="button"
               className="primary"
               onClick={() => void handleSave()}
-              disabled={saving || hasEmptyPath}
+              disabled={saving || loading || hasEmptyPath}
             >
               {saving ? t.associations.saving : t.associations.saveToSd}
             </button>
