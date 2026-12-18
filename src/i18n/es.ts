@@ -176,6 +176,14 @@ export const es: Dict = {
     launcher:
       'Para llegar al loader, estas teclas necesitan un Pico Launcher Enhanced más nuevo que la v1.11.0. Las versiones anteriores y el launcher oficial borran exitCombo de settings.json la primera vez que guardan.',
   },
+  deleteGames: {
+    title: 'Borrar juegos',
+    intro:
+      'Si lo apagas, Delete game sale atenuado en el menú del launcher y los juegos y sus partidas solo se pueden borrar desde una computadora, por ejemplo en una consola que prestas. Los temas se pueden seguir borrando. PicoDex lo guarda como deleteGames en /_pico/settings.json.',
+    allow: 'Se pueden borrar juegos desde el launcher',
+    launcher:
+      'Necesita un Pico Launcher Enhanced más nuevo que la v1.12.0. Las versiones anteriores y el launcher oficial borran deleteGames de settings.json la primera vez que guardan.',
+  },
   statsEditor: {
     dialogLabel: (game: string) => `Editar estadísticas de ${game}`,
     title: (game: string) => `Editar estadísticas — ${game}`,

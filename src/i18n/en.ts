@@ -184,6 +184,14 @@ export const en = {
     launcher:
       'These keys need Pico Launcher Enhanced newer than v1.11.0 to reach the loader. Older versions and the official launcher delete exitCombo from settings.json the first time they save.',
   },
+  deleteGames: {
+    title: 'Delete game',
+    intro:
+      'Turned off, Delete game in the launcher menu is faded, so games and their saves can only be deleted from a computer, for example on a console you lend. Themes can still be deleted. PicoDex saves it as deleteGames in /_pico/settings.json.',
+    allow: 'Games can be deleted from the launcher',
+    launcher:
+      'It needs Pico Launcher Enhanced newer than v1.12.0. Older versions and the official launcher delete deleteGames from settings.json the first time they save.',
+  },
   statsEditor: {
     dialogLabel: (game: string) => `Edit play stats for ${game}`,
     title: (game: string) => `Edit stats — ${game}`,

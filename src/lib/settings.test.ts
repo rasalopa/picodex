@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  getDeleteGames,
   getExitCombo,
   parseSettings,
   readSettingsBytes,
   removeAssociation,
   serializeSettings,
   setAssociation,
+  setDeleteGames,
   setExitCombo,
 } from './settings.ts';
 
@@ -326,5 +328,31 @@ describe('exitCombo', () => {
       theme: 'material',
       fileAssociations: {},
     });
+  });
+});
+
+describe('deleteGames', () => {
+  it('is off only for false, as the launcher reads it', () => {
+    expect(getDeleteGames(parseSettings('{}'))).toBe(true);
+    for (const value of ['true', '0', '"false"', 'null']) {
+      expect(getDeleteGames(parseSettings(`{"deleteGames": ${value}}`))).toBe(true);
+    }
+    expect(getDeleteGames(parseSettings('{"deleteGames": false}'))).toBe(false);
+  });
+
+  it('is written in place, keeping the other keys', () => {
+    const parsed = parseSettings(
+      '{"theme": "material", "deleteGames": true, "exitCombo": "L+R+Up+Select"}',
+    );
+    setDeleteGames(parsed, false);
+    expect(serializeSettings(parsed)).toBe(
+      JSON.stringify(
+        { theme: 'material', deleteGames: false, exitCombo: 'L+R+Up+Select', fileAssociations: {} },
+        null,
+        4,
+      ),
+    );
+    setDeleteGames(parsed, true);
+    expect(JSON.parse(serializeSettings(parsed))).toMatchObject({ deleteGames: true });
   });
 });

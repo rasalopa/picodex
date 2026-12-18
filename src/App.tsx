@@ -10,6 +10,7 @@ import { LibraryView } from './views/LibraryView';
 import { CoversView } from './views/CoversView';
 import { StatsView } from './views/StatsView';
 import { AssociationsView } from './views/AssociationsView';
+import { DeleteGamesToggle } from './components/DeleteGamesToggle';
 import { ExitComboEditor } from './components/ExitComboEditor';
 import { ScreenshotsView } from './views/ScreenshotsView';
 import { HealthView } from './views/HealthView';
@@ -252,6 +253,7 @@ function Workspace({ header }: { header: ReactNode }) {
         {activeTab === 'associations' && (
           <>
             <ExitComboEditor />
+            <DeleteGamesToggle />
             <AssociationsView />
           </>
         )}

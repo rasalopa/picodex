@@ -1,0 +1,10 @@
+.delete-games {
+  margin-bottom: 2.5rem;
+}
+
+.delete-games__toggle {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  cursor: pointer;
+}
