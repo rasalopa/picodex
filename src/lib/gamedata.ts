@@ -11,6 +11,7 @@
  *       "gameCode": "AMCE",
  *       "favorite": true,
  *       "completed": true,
+ *       "countStats": false,
  *       "launchCount": 3,
  *       "playMinutes": 125,
  *       "playSeconds": 4830,
@@ -31,7 +32,7 @@
  * ```
  *
  * All per-game keys are optional and omitted when falsy/empty, except that a
- * `gameLanguage` of 0 (Japanese) is written; the session keys exist at the top
+ * `gameLanguage` of 0 (Japanese) and a `countStats` of false are written; the session keys exist at the top
  * level only while a play session is open (it opens on launch and closes at
  * the next launcher boot). Only the known keys above are modeled: unknown keys
  * are dropped on a parse/serialize round trip, exactly like the launcher
@@ -59,6 +60,11 @@ export interface GameDataEntry {
    * Launcher Enhanced v1.1.0+ — older launchers drop the key on save.
    */
   completed: boolean;
+  /**
+   * False leaves the game out of the play statistics, as the launcher does;
+   * undefined counts it. Launchers before it drop the key on save.
+   */
+  countStats?: false;
   /** Number of times the game was launched. */
   launchCount: number;
   /**
@@ -282,6 +288,8 @@ export function parseGameData(text: string): GameData {
         launchCount: readCount(game['launchCount']),
         playMinutes: readCount(game['playMinutes']),
       };
+      // the launcher reads anything but false as counted
+      if (game['countStats'] === false) entry.countStats = false;
       const playSeconds = readCount(game['playSeconds']);
       if (playSeconds > 0) entry.playSeconds = playSeconds;
       const gameCode = readString(game['gameCode']);
@@ -324,7 +332,7 @@ export function parseGameData(text: string): GameData {
  * (ArduinoJson's `serializeJsonPretty`), no trailing newline.
  *
  * Field omission matches the launcher's `SaveAsync`: `favorite` only when
- * true, counts and `saveSlot` only when > 0, `gameLanguage` whenever set,
+ * true, `countStats` only when false, counts and `saveSlot` only when > 0, `gameLanguage` whenever set,
  * strings only when non-empty, `saves` only for the saves with a name or a
  * date, and the session keys at the top level only while a session is open
  * (non-empty `start`). Entries reset back to all-default state (not favorite,
@@ -339,6 +347,7 @@ export function serializeGameData(data: GameData): string {
     if (
       !entry.favorite &&
       !entry.completed &&
+      entry.countStats !== false &&
       entry.launchCount <= 0 &&
       entry.playMinutes <= 0 &&
       !(entry.playSeconds !== undefined && entry.playSeconds > 0) &&
@@ -352,6 +361,7 @@ export function serializeGameData(data: GameData): string {
       game['gameCode'] = entry.gameCode;
     if (entry.favorite) game['favorite'] = true;
     if (entry.completed) game['completed'] = true;
+    if (entry.countStats === false) game['countStats'] = false;
     if (entry.launchCount > 0) game['launchCount'] = entry.launchCount;
     if (entry.playMinutes > 0) game['playMinutes'] = entry.playMinutes;
     if (entry.playSeconds !== undefined && entry.playSeconds > 0)
@@ -554,8 +564,8 @@ export function setGameSaveNames(
 
 /**
  * Aggregate totals: favorites and completed count over all entries, launches
- * and measured play time over entries launched at least once, the rule the
- * launcher's `StatisticsViewModel` uses for play time.
+ * and measured play time over entries launched at least once and not left out
+ * with `countStats`, the rule the launcher's `StatisticsViewModel` uses.
  */
 export function gameDataTotals(data: GameData): GameDataTotals {
   const totals: GameDataTotals = {
@@ -569,7 +579,7 @@ export function gameDataTotals(data: GameData): GameDataTotals {
   for (const entry of data.entries) {
     if (entry.favorite) totals.favoriteCount++;
     if (entry.completed) totals.completedCount++;
-    if (entry.launchCount <= 0) continue;
+    if (entry.launchCount <= 0 || entry.countStats === false) continue;
     totals.playedCount++;
     totals.totalLaunches += entry.launchCount;
     totalPlaySeconds += entry.playSeconds ?? 0;
@@ -586,7 +596,10 @@ export function gameDataTotals(data: GameData): GameDataTotals {
  */
 export function sortedByLastPlayed(data: GameData): GameDataEntry[] {
   return data.entries
-    .filter((entry) => entry.lastPlayed !== undefined && entry.lastPlayed.length > 0)
+    .filter(
+      (entry) =>
+        entry.lastPlayed !== undefined && entry.lastPlayed.length > 0 && entry.countStats !== false,
+    )
     .sort((a, b) => {
       const left = a.lastPlayed ?? '';
       const right = b.lastPlayed ?? '';
@@ -601,6 +614,6 @@ export function sortedByLastPlayed(data: GameData): GameDataEntry[] {
  */
 export function sortedByMostPlayed(data: GameData): GameDataEntry[] {
   return data.entries
-    .filter((entry) => entry.launchCount > 0)
+    .filter((entry) => entry.launchCount > 0 && entry.countStats !== false)
     .sort((a, b) => b.launchCount - a.launchCount || compareFileNames(a.fileName, b.fileName));
 }

@@ -115,6 +115,7 @@ function formatPlayTime(t: Dict, totalMinutes: number): string {
 
 /** Play badge text for an entry: play time, launch count, or `null`. */
 function playBadge(t: Dict, entry: GameDataEntry): string | null {
+  if (entry.countStats === false) return null;
   const playMinutes = Math.floor((entry.playSeconds ?? 0) / 60);
   if (playMinutes > 0) return formatPlayTime(t, playMinutes);
   if (entry.launchCount > 0) return t.gallery.launches(entry.launchCount);

@@ -968,6 +968,90 @@ describe('gameLanguage', () => {
   });
 });
 
+describe('countStats', () => {
+  /** A launcher-written entry left out of the statistics (written after "completed"). */
+  const countSample = crlf(
+    '{',
+    '  "games": {',
+    '    "mass-storage.nds": {',
+    '      "favorite": true,',
+    '      "countStats": false,',
+    '      "launchCount": 4,',
+    '      "lastPlayed": "2026-12-01 10:00",',
+    '      "path": "/mass-storage.nds"',
+    '    }',
+    '  }',
+    '}',
+  );
+
+  it('round-trips a launcher-written countStats byte for byte', () => {
+    const data = parseGameData(countSample);
+    expect(data.entries[0]?.countStats).toBe(false);
+    expect(serializeGameData(data)).toBe(countSample);
+  });
+
+  it('survives a favorite toggle and a stats edit, which leave the entry in the file', () => {
+    let data = toggleFavorite(parseGameData(countSample), 'mass-storage.nds', null);
+    data = setGameStats(data, 'mass-storage.nds', null, { launchCount: 0, playSeconds: 0 });
+    expect(serializeGameData(data)).toBe(
+      crlf(
+        '{',
+        '  "games": {',
+        '    "mass-storage.nds": {',
+        '      "countStats": false,',
+        '      "lastPlayed": "2026-12-01 10:00",',
+        '      "path": "/mass-storage.nds"',
+        '    }',
+        '  }',
+        '}',
+      ),
+    );
+  });
+
+  it('reads anything but false as counted, like the launcher', () => {
+    const data = parseGameData(
+      JSON.stringify({
+        games: {
+          'true.nds': { launchCount: 1, countStats: true },
+          'zero.nds': { launchCount: 1, countStats: 0 },
+          'text.nds': { launchCount: 1, countStats: 'false' },
+          'null.nds': { launchCount: 1, countStats: null },
+        },
+      }),
+    );
+    expect(data.entries).toHaveLength(4);
+    for (const entry of data.entries) expect(entry.countStats).toBeUndefined();
+    expect(serializeGameData(data)).not.toContain('countStats');
+  });
+
+  it('leaves the game out of the totals, recents and most played, keeping its marks', () => {
+    const data = parseGameData(
+      JSON.stringify({
+        games: {
+          'tool.nds': {
+            favorite: true,
+            completed: true,
+            countStats: false,
+            launchCount: 9,
+            playSeconds: 600,
+            lastPlayed: '2026-12-02 10:00',
+          },
+          'game.nds': { launchCount: 1, playSeconds: 120, lastPlayed: '2026-12-01 10:00' },
+        },
+      }),
+    );
+    expect(gameDataTotals(data)).toEqual({
+      playedCount: 1,
+      favoriteCount: 1,
+      completedCount: 1,
+      totalLaunches: 1,
+      totalPlayMinutes: 2,
+    });
+    expect(sortedByLastPlayed(data).map((e) => e.fileName)).toEqual(['game.nds']);
+    expect(sortedByMostPlayed(data).map((e) => e.fileName)).toEqual(['game.nds']);
+  });
+});
+
 describe('saves', () => {
   /** An entry the launcher wrote on a console, with names and dates (written after "saveSlot"). */
   const savesSample = crlf(
