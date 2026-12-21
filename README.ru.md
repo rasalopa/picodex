@@ -7,7 +7,7 @@
 [![Release](https://img.shields.io/github/v/release/rasalopa/picodex?color=e04b62)](https://github.com/rasalopa/picodex/releases)
 [![License](https://img.shields.io/github/license/rasalopa/picodex)](LICENSE)
 
-[English](README.md) | [Deutsch](README.de.md) | [Français](README.fr.md) | [Italiano](README.it.md) | **Русский**
+[English](README.md) | [Deutsch](README.de.md) | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md) | **Русский**
 
 > Управляйте SD-картой [Pico Launcher](https://github.com/LNH-team/pico-launcher) прямо из браузера — на [DSpico](https://github.com/LNH-team/dspico) или любом другом флеш-картридже, поддерживающем Pico Launcher. Обложки игр, организация библиотеки, избранное и статистика игрового времени. Установка не требуется, сервер не нужен, ваши файлы никогда не покидают ваш компьютер.
 
